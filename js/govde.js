@@ -6,7 +6,7 @@ export const AYARLAR = {
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Uzuv': [['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
-export const varsayilan = () => ({ cinsiyet: 0, ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
+export const varsayilan = () => ({ cinsiyet: 0, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
 // Cinsiyet değişince, elle değiştirilmemiş ayarlar o cinsiyetin varsayılanına geçer (0 erkek, 1 kadın)
 const CINS_VARSAYILAN = [{ boy:175, kilo:35, kas:65, sac:2 }, { boy:165, kilo:35, kas:40, sac:3 }];
 export function cinsiyetSec(p, c) {
@@ -14,18 +14,18 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=8'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=9'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
 const TABAN = dizi(J.taban);
 
 const yukleyici = new THREE.TextureLoader();
-const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=8'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=9'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const [d1,d2,d3,d4,k1,k2,k3,k4,dGoz,dKas,dKirpik,s1,s2,s3] = await Promise.all(['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg','kadin1.jpg','kadin2.jpg','kadin3.jpg','kadin4.jpg','goz.png','kas.png','kirpik.png','sac1.png','sac2.png','sac3.png'].map(doku));
 
 // Deri + iç giysi (slip ve kadında göğüs bandı, temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
-const ten = new THREE.MeshStandardMaterial({ map: d1, roughness: .62 });
+const ten = new THREE.MeshStandardMaterial({ map: d1, roughness: .62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 const ustGiysi = { value: 0 };
 ten.onBeforeCompile = s => {
   s.uniforms.ustGiysi = ustGiysi;
@@ -46,6 +46,42 @@ const MALZEME = {
   kas: kil(dKas, yumusak), kirpik: kil(dKirpik, yumusak),
   sac1: kil(s1, { alphaTest: .25, alphaToCoverage: true }), sac2: kil(s2, { alphaTest: .25, alphaToCoverage: true }), sac3: kil(s3, { alphaTest: .25, alphaToCoverage: true })
 };
+
+export const KOSE_SAYISI = TABAN.length / 3;
+
+// Elle yapılan itme/çekmeler: {v: köşe, r: yarıçap, m: miktar, a: aynalı}. Ağ yapısı değişmez.
+function duzenle(P, duzen) {
+  if (!duzen.length) return;
+  const govdeKose = new Set(dizi(J.govde.vi)), ix = dizi(J.govde.ix), vi = dizi(J.govde.vi);
+  for (const d of duzen) {
+    if (!d.m || !govdeKose.has(d.v)) continue;
+    const merkezler = [d.v];
+    if (d.a && Math.abs(TABAN[d.v*3]) > .03) { // karşı taraftaki eş köşe
+      let en = d.v, uzak = Infinity;
+      for (const v of govdeKose) {
+        const u = Math.hypot(TABAN[v*3]+TABAN[d.v*3], TABAN[v*3+1]-TABAN[d.v*3+1], TABAN[v*3+2]-TABAN[d.v*3+2]);
+        if (u < uzak) { uzak = u; en = v; }
+      }
+      merkezler.push(en);
+    }
+    for (const c of merkezler) {
+      // itme yönü: merkez köşenin yüzey dikmesi
+      const n = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3();
+      for (let i=0;i<ix.length;i+=3) {
+        const k = [vi[ix[i]], vi[ix[i+1]], vi[ix[i+2]]];
+        if (!k.includes(c)) continue;
+        p.fromArray(P,k[0]*3); q.fromArray(P,k[1]*3).sub(p); r.fromArray(P,k[2]*3).sub(p); n.add(q.cross(r));
+      }
+      n.normalize().multiplyScalar(d.m);
+      for (const v of govdeKose) {
+        const u = Math.hypot(TABAN[v*3]-TABAN[c*3], TABAN[v*3+1]-TABAN[c*3+1], TABAN[v*3+2]-TABAN[c*3+2]) / d.r;
+        if (u >= 1) continue;
+        const w = (1-u*u)**2; // yumuşak geçiş
+        P[v*3] += n.x*w; P[v*3+1] += n.y*w; P[v*3+2] += n.z*w;
+      }
+    }
+  }
+}
 
 // Sürgülere göre biçim hedeflerini uygular
 function bicimle(p) {
@@ -83,6 +119,7 @@ function bicimle(p) {
   // Bel: gövde çevresinde yumuşak daraltma/genişletme (kollar dışarıda kalır)
   const bel = s('bel')*.18;
   for (let v=0; v<13380*3; v+=3) if (Math.abs(P[v]) < 2.3) { const w = Math.exp(-(((P[v+1]-2.1)/1.2)**2)); P[v]*=1+bel*w; P[v+2]*=1+bel*w; }
+  duzenle(P, p.duzen);
   return P;
 }
 
@@ -153,7 +190,7 @@ export function karakterOlustur(p) {
   const fark = (x,y,o) => eklem(y).sub(dunya[x]).multiplyScalar(o);
   const avuc = fark('elSag','elSag',0).add(dunya.elSag.clone().sub(dunya.onKolSag).normalize().multiplyScalar(.075));
   const onKol = fark('onKolSol','elSol',.55);
-  return { grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol };
+  return { grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler: gvi };
 }
 
 export function denetle(grup) {

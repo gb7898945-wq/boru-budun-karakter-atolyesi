@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=8';
-import { ekipmanEkle } from './ekipman.js?v=8';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=8';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=9';
+import { agKur } from './ag.js?v=9';
+import { ekipmanEkle } from './ekipman.js?v=9';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=9';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -17,6 +18,8 @@ const arka = new THREE.DirectionalLight(0xbfd0ff, 1.2); arka.position.set(-3,2,-
 sahne.add(new THREE.GridHelper(4, 16, 0x555a66, 0x333740));
 
 const POZLAR = [['kolKaldir','Kolu kaldır',-40,130,0],['dirsek','Dirsek bük',0,135,0],['diz','Diz bük',0,120,0],['kalcaB','Bacağı öne al',-30,90,0],['basC','Baş çevir',-60,60,0],['belE','Belden eğil',-20,45,0]];
+const ag = agKur(sahne);
+let agGoster = true, secili = null, aktif = null, capi = 30, aynali = true;
 let ayar = varsayilan(), poz = Object.fromEntries(POZLAR.map(a => [a[0], a[4]]));
 let ekipman = { kilic: false, kalkan: false }, karakter, sekme = 'Gövde', bekliyor = false;
 
@@ -29,7 +32,9 @@ function pozUygula() {
     K('uyluk'+s).rotation.x = -r('kalcaB');
   }
   K('bas').rotation.y = r('basC'); K('bel').rotation.x = r('belE');
+  agGuncelle();
 }
+function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster); }
 function kur() {
   if (karakter) {
     sahne.remove(karakter.grup);
@@ -37,13 +42,14 @@ function kur() {
     karakter.iskelet.dispose();
   }
   karakter = karakterOlustur(ayar);
-  ekipmanEkle(karakter, ekipman); pozUygula(); sahne.add(karakter.grup);
+  ekipmanEkle(karakter, ekipman); sahne.add(karakter.grup); pozUygula();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
 const bildir = m => { $('#durum').textContent = m; };
 
 function yukle(v) {
   ({ ayar, ekipman } = coz(v));
+  secili = aktif = null;
   kur(); panel();
 }
 const dugme = (yazi, is) => { const b = document.createElement('button'); b.textContent = yazi; b.onclick = is; $('#panel').append(b); };
@@ -65,7 +71,8 @@ function panel() {
     POZLAR.forEach(a => surgu(a, poz, pozUygula));
     dugme('Kılıç aç/kapat', () => { ekipman.kilic = !ekipman.kilic; kur(); });
     dugme('Kalkan aç/kapat', () => { ekipman.kalkan = !ekipman.kalkan; kur(); });
-  } else {
+  } else if (sekme === 'Ağ') agPaneli();
+  else {
     dugme('Telefona kaydet', () => { try { kaydet(ayar, ekipman); bildir('Kaydedildi'); } catch { bildir('Kaydedilemedi'); } });
     dugme('Kaydı yükle', () => { try { const v = kayitOku(); if (v) { yukle(v); bildir('Yüklendi'); } else bildir('Kayıt yok'); } catch { bildir('Kayıt okunamadı'); } });
     dugme('JSON indir', () => jsonIndir(ayar, ekipman));
@@ -75,8 +82,41 @@ function panel() {
     dugme('Sıfırla', () => yukle({}));
   }
 }
+function agPaneli() {
+  dugme(agGoster ? 'Ağ çizgileri: açık' : 'Ağ çizgileri: kapalı', () => { agGoster = !agGoster; agGuncelle(); panel(); });
+  dugme(aynali ? 'İki taraf birlikte: açık' : 'İki taraf birlikte: kapalı', () => { aynali = !aynali; if (aktif) { aktif.a = aynali; kur(); } panel(); });
+  dugme('Geri al', () => { ayar.duzen.pop(); aktif = null; kur(); panel(); });
+  dugme('Düzenlemeleri sil', () => { ayar.duzen = []; secili = aktif = null; kur(); panel(); });
+  const not = document.createElement('p');
+  not.textContent = secili === null ? 'Modelde bir noktaya dokun.' : `Seçili köşe: ${secili}`;
+  $('#panel').append(not);
+  if (secili === null) return;
+  const durum = { it: aktif ? Math.round(aktif.m / .006) : 0, cap: capi };
+  const uygula = () => {
+    capi = durum.cap;
+    if (!aktif) {
+      if (!durum.it) return;
+      if (ayar.duzen.length >= 100) return bildir('En fazla 100 düzenleme');
+      aktif = { v: secili, r: 0, m: 0, a: aynali }; ayar.duzen.push(aktif);
+    }
+    aktif.r = .15 + capi * .0185; aktif.m = durum.it * .006; yenile();
+  };
+  surgu(['it', 'İçeri it / dışarı çek', -100, 100], durum, uygula);
+  surgu(['cap', 'Etki alanı', 1, 100], durum, uygula);
+}
+let basilan = null;
+const tuval = cizici.domElement;
+tuval.addEventListener('pointerdown', e => { basilan = e.isPrimary ? [e.clientX, e.clientY] : null; });
+tuval.addEventListener('pointerup', e => {
+  if (sekme !== 'Ağ' || !basilan || Math.hypot(e.clientX - basilan[0], e.clientY - basilan[1]) > 8) return;
+  const k = tuval.getBoundingClientRect(), isin = new THREE.Raycaster();
+  isin.setFromCamera(new THREE.Vector2((e.clientX - k.left) / k.width * 2 - 1, 1 - (e.clientY - k.top) / k.height * 2), kamera);
+  const v = ag.sec(karakter, isin);
+  if (v === null) return;
+  secili = v; aktif = null; agGuncelle(); panel();
+});
 $('#dosya').onchange = async e => { try { yukle(JSON.parse(await e.target.files[0].text())); bildir('Dosya açıldı'); } catch { bildir('Geçersiz dosya'); } e.target.value = ''; };
-for (const ad of ['Gövde','Baş','Uzuv','Poz','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); }; $('#sekmeler').append(b); }
+for (const ad of ['Gövde','Baş','Uzuv','Poz','Ağ','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); agGuncelle(); }; $('#sekmeler').append(b); }
 function boyutla() { const c = cizici.domElement, w = c.clientWidth, h = c.clientHeight; cizici.setSize(w, h, false); kamera.aspect = w/h; kamera.updateProjectionMatrix(); }
 new ResizeObserver(boyutla).observe($('#sahne'));
 kur(); panel(); bildir('Hazır');
