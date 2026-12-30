@@ -22,6 +22,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [x] 16. Göz ağı sadeleştirme (meshoptimizer, 2.040 → 816 üçgen)
 - [ ] 17. Anatomi: dokuz bölgesel kas sürgüsü (Kas sekmesi) — **onay bekliyor**
 - [ ] 18. Vücut biçimi: ölçü hedefleri (Biçim sekmesi) ve Göktürk hazır tipleri — **onay bekliyor**
+- [ ] 19. Yüz biçimi: 23 yüz sürgüsü ve Göktürk yüzü (Yüz sekmesi, MakeHuman CC0) — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
