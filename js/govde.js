@@ -2,28 +2,36 @@
 import * as THREE from 'three';
 
 export const AYARLAR = {
-  'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',18,75,28],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
+  'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',18,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Uzuv': [['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
-export const varsayilan = () => Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]]));
+export const varsayilan = () => ({ cinsiyet: 0, ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
+// Cinsiyet değişince, elle değiştirilmemiş ayarlar o cinsiyetin varsayılanına geçer (0 erkek, 1 kadın)
+const CINS_VARSAYILAN = [{ boy:175, kilo:35, kas:65, sac:2 }, { boy:165, kilo:35, kas:40, sac:3 }];
+export function cinsiyetSec(p, c) {
+  for (const k in CINS_VARSAYILAN[c]) if (p[k] === CINS_VARSAYILAN[p.cinsiyet][k]) p[k] = CINS_VARSAYILAN[c][k];
+  p.cinsiyet = c;
+}
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=4'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=5'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
 const TABAN = dizi(J.taban);
 
 const yukleyici = new THREE.TextureLoader();
-const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=4'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-const [d1,d2,d3,d4,dGoz,dKas,dKirpik,s1,s2,s3] = await Promise.all(['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg','goz.png','kas.png','kirpik.png','sac1.png','sac2.png','sac3.png'].map(doku));
+const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=5'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const [d1,d2,d3,d4,k1,k2,k3,k4,dGoz,dKas,dKirpik,s1,s2,s3] = await Promise.all(['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg','kadin1.jpg','kadin2.jpg','kadin3.jpg','kadin4.jpg','goz.png','kas.png','kirpik.png','sac1.png','sac2.png','sac3.png'].map(doku));
 
-// Deri + iç giysi (şort temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
+// Deri + iç giysi (şort ve kadında üst, temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
 const ten = new THREE.MeshStandardMaterial({ map: d1, roughness: .62 });
+const ustGiysi = { value: 0 };
 ten.onBeforeCompile = s => {
+  s.uniforms.ustGiysi = ustGiysi;
   s.vertexShader = 'attribute vec3 temel; varying vec3 vT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = temel;');
-  s.fragmentShader = 'varying vec3 vT;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-    if (vT.y > -1.5 && vT.y < 1.45 && abs(vT.x) < 2.3) diffuseColor.rgb = vec3(.045,.028,.016) * (.92 + .08*sin(vT.x*90.)*sin(vT.y*90.));`);
+  s.fragmentShader = 'uniform float ustGiysi; varying vec3 vT;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    if ((vT.y > -1.5 && vT.y < 1.45 && abs(vT.x) < 2.3) || (ustGiysi > .5 && vT.y > 2.45 && vT.y < 4.55 && abs(vT.x) < 1.7)) diffuseColor.rgb = vec3(.045,.028,.016) * (.92 + .08*sin(vT.x*90.)*sin(vT.y*90.));`);
 };
 const kil = (map, ek) => new THREE.MeshStandardMaterial({ map, roughness: .8, side: THREE.DoubleSide, ...ek });
 const yumusak = { transparent: true, depthWrite: false, alphaTest: .03 };
@@ -44,9 +52,14 @@ function bicimle(p) {
   const uc = x => ({ min: Math.max(0,.5-x)*2, average: 1-Math.abs(x-.5)*2, max: Math.max(0,x-.5)*2 });
   const kasA = uc(p.kas/100), kiloA = uc(p.kilo < 35 ? p.kilo/70 : .5 + (p.kilo-35)/130);
   const asya = p.koken/100, yasli = THREE.MathUtils.clamp((p.yas-25)/50, 0, 1);
+  const cins = p.cinsiyet ? 'female' : 'male', goz = uc(p.gogusB/100);
   for (const [y,yw] of [['young',1-yasli],['old',yasli*.8]]) {
-    ekle(`macrodetails/caucasian-male-${y}`, (1-asya)*yw); ekle(`macrodetails/asian-male-${y}`, asya*yw);
-    for (const m in kasA) for (const k in kiloA) ekle(`macrodetails/universal-male-${y}-${m}muscle-${k}weight`, yw*kasA[m]*kiloA[k]);
+    ekle(`macrodetails/caucasian-${cins}-${y}`, (1-asya)*yw); ekle(`macrodetails/asian-${cins}-${y}`, asya*yw);
+    for (const m in kasA) for (const k in kiloA) {
+      const w = yw*kasA[m]*kiloA[k];
+      ekle(`macrodetails/universal-${cins}-${y}-${m}muscle-${k}weight`, w);
+      if (p.cinsiyet) for (const c of ['min','max']) ekle(`breast/female-${y}-${m}muscle-${k}weight-${c}cup-averagefirmness`, w*goz[c]);
+    }
   }
   const lim = Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a]));
   const s = ad => { const [,,min,max] = lim[ad]; return p[ad] >= 100 ? (p[ad]-100)/(max-100) : (p[ad]-100)/(100-min); };
@@ -113,7 +126,9 @@ export function karakterOlustur(p) {
     a.fromArray(N,v*3).normalize().toArray(normal,i*3);
     temel.set(TABAN.subarray(v*3,v*3+3), i*3);
   });
-  ten.map = p.koken > 60 ? d4 : p.yas > 55 ? d3 : p.yas > 38 ? d2 : d1;
+  const deri = p.cinsiyet ? [k1,k2,k3,k4] : [d1,d2,d3,d4];
+  ten.map = deri[p.koken > 60 ? 3 : p.yas > 55 ? 2 : p.yas > 38 ? 1 : 0];
+  ustGiysi.value = p.cinsiyet;
   ekle('govde', G, konum, ten, normal).geometry.setAttribute('temel', new THREE.BufferAttribute(temel,3));
 
   // Göz, kaş, kirpik, saç: gövde köşelerine oturtulur

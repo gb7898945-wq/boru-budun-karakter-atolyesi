@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AYARLAR, varsayilan, karakterOlustur, denetle } from './govde.js?v=4';
-import { ekipmanEkle } from './ekipman.js?v=4';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=4';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=5';
+import { ekipmanEkle } from './ekipman.js?v=5';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=5';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -56,7 +56,11 @@ function surgu([ad,etiket,min,max], hedef, degisti) {
 function panel() {
   $('#panel').innerHTML = '';
   for (const b of $('#sekmeler').children) b.classList.toggle('secili', b.textContent === sekme);
-  if (AYARLAR[sekme]) AYARLAR[sekme].forEach(a => surgu(a, ayar, yenile));
+  if (sekme === 'Gövde') ['Erkek','Kadın'].forEach((ad, c) => {
+    dugme(ad, () => { cinsiyetSec(ayar, c); kur(); panel(); });
+    $('#panel').lastChild.classList.toggle('secili', ayar.cinsiyet === c);
+  });
+  if (AYARLAR[sekme]) AYARLAR[sekme].filter(a => a[0] !== 'gogusB' || ayar.cinsiyet).forEach(a => surgu(a, ayar, yenile));
   else if (sekme === 'Poz') {
     POZLAR.forEach(a => surgu(a, poz, pozUygula));
     dugme('Kılıç aç/kapat', () => { ekipman.kilic = !ekipman.kilic; kur(); });
