@@ -1,7 +1,7 @@
 // Ağ (topoloji) görünümü ve nokta düzenleme
 import * as THREE from 'three';
 
-const yanit = await fetch('./model/ag.bin?v=10');
+const yanit = await fetch('./model/ag.bin?v=11');
 if (!yanit.ok) throw new Error('model/ag.bin bulunamadı');
 const KENAR = new Uint16Array(await yanit.arrayBuffer()); // dörtgen kenarları (temel köşe çiftleri)
 

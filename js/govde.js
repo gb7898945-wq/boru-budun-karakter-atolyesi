@@ -14,7 +14,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=10'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=11'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -23,12 +23,36 @@ const TABAN = dizi(J.taban);
 const [L, LBIN] = await Promise.all([al('model/lod.json','json'), al('model/lod.bin','arrayBuffer')]);
 const lodDizi = ([t,o,n]) => new TUR[t](LBIN, o, n);
 
-const yukleyici = new THREE.TextureLoader();
-const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=10'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-const [d1,d2,d3,d4,k1,k2,k3,k4,dGoz,dKas,dKirpik,s1,s2,s3] = await Promise.all(['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg','kadin1.jpg','kadin2.jpg','kadin3.jpg','kadin4.jpg','goz.png','kas.png','kirpik.png','sac1.png','sac2.png','sac3.png'].map(doku));
+// Dokular yalnız gerektiğinde yüklenir, kullanılmayanlar bellekten atılır (telefon belleği için)
+const DERI = [['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg'], ['kadin1.jpg','kadin2.jpg','kadin3.jpg','kadin4.jpg']];
+const deriAdi = p => DERI[p.cinsiyet][p.koken > 60 ? 3 : p.yas > 55 ? 2 : p.yas > 38 ? 1 : 0];
+const sacAdi = p => p.sac >= 1 ? 'sac' + Math.round(p.sac) : null;
+const dokuAdlari = p => [deriAdi(p), 'goz.png', 'kas.png', 'kirpik.png', ...(sacAdi(p) ? [sacAdi(p)+'.png'] : [])];
+const hazir = new Map(), bekleyen = new Map();
+const resimYukleyici = new THREE.ImageLoader();
+function dokuYukle(ad) {
+  if (!bekleyen.has(ad)) bekleyen.set(ad, resimYukleyici.loadAsync('./doku/' + ad + '?v=11').then(resim => {
+    // deri 2048 kalır (yüz yakından net olsun), diğerleri en çok 1024
+    let kaynak = resim;
+    if (!DERI.flat().includes(ad) && resim.width > 1024) {
+      kaynak = document.createElement('canvas'); kaynak.width = kaynak.height = 1024;
+      kaynak.getContext('2d').drawImage(resim, 0, 0, 1024, 1024);
+    }
+    const t = new THREE.Texture(kaynak); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+    hazir.set(ad, t); return t;
+  }).finally(() => bekleyen.delete(ad)));
+  return bekleyen.get(ad);
+}
+export const dokuHazirMi = p => dokuAdlari(p).every(ad => hazir.has(ad));
+export const dokuHazirla = p => Promise.all(dokuAdlari(p).map(ad => hazir.get(ad) ?? dokuYukle(ad)));
+export const dokuSayisi = () => hazir.size;
+function dokuTemizle(p) {
+  const gerekli = new Set(dokuAdlari(p));
+  for (const [ad, t] of hazir) if (!gerekli.has(ad)) { t.dispose(); hazir.delete(ad); }
+}
 
 // Deri + iç giysi (slip ve kadında göğüs bandı, temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
-const ten = new THREE.MeshStandardMaterial({ map: d1, roughness: .62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+const ten = new THREE.MeshStandardMaterial({ roughness: .62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 const ustGiysi = { value: 0 };
 ten.onBeforeCompile = s => {
   s.uniforms.ustGiysi = ustGiysi;
@@ -42,13 +66,20 @@ ten.onBeforeCompile = s => {
     // Açık, desensiz gri: biçim görünür, deri dokusu hatasıyla karışmaz
     if (giysi) diffuseColor.rgb = vec3(.36,.37,.39);`);
 };
-const kil = (map, ek) => new THREE.MeshStandardMaterial({ map, roughness: .8, side: THREE.DoubleSide, ...ek });
+const kil = ek => new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide, ...ek });
 const yumusak = { transparent: true, depthWrite: false, alphaTest: .03 };
 const MALZEME = {
-  goz: new THREE.MeshStandardMaterial({ map: dGoz, roughness: .12, alphaTest: .5 }),
-  kas: kil(dKas, yumusak), kirpik: kil(dKirpik, yumusak),
-  sac1: kil(s1, { alphaTest: .25, alphaToCoverage: true }), sac2: kil(s2, { alphaTest: .25, alphaToCoverage: true }), sac3: kil(s3, { alphaTest: .25, alphaToCoverage: true })
+  goz: new THREE.MeshStandardMaterial({ roughness: .12, alphaTest: .5 }),
+  kas: kil(yumusak), kirpik: kil(yumusak),
+  sac1: kil({ alphaTest: .25, alphaToCoverage: true }), sac2: kil({ alphaTest: .25, alphaToCoverage: true }), sac3: kil({ alphaTest: .25, alphaToCoverage: true })
 };
+// Hazır dokuları malzemelere bağlar (dokuHazirla bittikten sonra çağrılır)
+function dokuBagla(p) {
+  const bagla = (m, ad) => { const t = ad ? hazir.get(ad) : null; if (m.map !== t) { m.map = t; m.needsUpdate = true; } };
+  bagla(ten, deriAdi(p));
+  for (const [ad, m] of Object.entries(MALZEME))
+    bagla(m, !ad.startsWith('sac') || ad === sacAdi(p) ? ad + '.png' : null);
+}
 
 export const KOSE_SAYISI = TABAN.length / 3;
 
@@ -180,8 +211,7 @@ export function karakterOlustur(p) {
   };
 
   // Gövde
-  const deri = p.cinsiyet ? [k1,k2,k3,k4] : [d1,d2,d3,d4];
-  ten.map = deri[p.koken > 60 ? 3 : p.yas > 55 ? 2 : p.yas > 38 ? 1 : 0];
+  dokuBagla(p); dokuTemizle(p);
   ustGiysi.value = p.cinsiyet;
   const lod = p.ayrinti ? L[p.ayrinti === 2 ? 'cokDusuk' : p.cinsiyet ? 'kadinDusuk' : 'erkekDusuk'] : null;
   let koseler = null, kenar = null;

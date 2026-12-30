@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=10';
-import { agKur } from './ag.js?v=10';
-import { ekipmanEkle } from './ekipman.js?v=10';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=10';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=11';
+import { agKur } from './ag.js?v=11';
+import { ekipmanEkle } from './ekipman.js?v=11';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=11';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -20,6 +20,7 @@ sahne.add(new THREE.GridHelper(4, 16, 0x555a66, 0x333740));
 const POZLAR = [['kolKaldir','Kolu kaldır',-40,130,0],['dirsek','Dirsek bük',0,135,0],['diz','Diz bük',0,120,0],['kalcaB','Bacağı öne al',-30,90,0],['basC','Baş çevir',-60,60,0],['belE','Belden eğil',-20,45,0]];
 const ag = agKur(sahne);
 let agGoster = true, secili = null, aktif = null, capi = 30, aynali = true;
+let dokuBekliyor = null;
 let ayar = varsayilan(), poz = Object.fromEntries(POZLAR.map(a => [a[0], a[4]]));
 let ekipman = { kilic: false, kalkan: false }, karakter, sekme = 'Gövde', bekliyor = false;
 
@@ -36,6 +37,14 @@ function pozUygula() {
 }
 function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster); }
 function kur() {
+  if (!dokuHazirMi(ayar)) { // yeni doku inene kadar eski görünüm kalır
+    bildir('Doku yükleniyor…');
+    if (!dokuBekliyor) dokuBekliyor = dokuHazirla(ayar).then(() => {
+      dokuBekliyor = null; bildir('Hazır'); kur();
+      if (sekme === 'Ağ') panel(); // sürgü sürüklenirken panel yeniden kurulmaz
+    }, () => { dokuBekliyor = null; bildir('HATA: doku yüklenemedi'); });
+    return;
+  }
   if (karakter) {
     sahne.remove(karakter.grup);
     karakter.grup.traverse(m => m.geometry?.dispose());
@@ -131,6 +140,7 @@ $('#dosya').onchange = async e => { try { yukle(JSON.parse(await e.target.files[
 for (const ad of ['Gövde','Baş','Uzuv','Poz','Ağ','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); agGuncelle(); }; $('#sekmeler').append(b); }
 function boyutla() { const c = cizici.domElement, w = c.clientWidth, h = c.clientHeight; cizici.setSize(w, h, false); kamera.aspect = w/h; kamera.updateProjectionMatrix(); }
 new ResizeObserver(boyutla).observe($('#sahne'));
+await dokuHazirla(ayar);
 kur(); panel(); bildir('Hazır');
 $('#yakin').onclick = () => { const b = new THREE.Vector3(); karakter.kemik('bas').getWorldPosition(b); b.y += .07; kontrol.target.copy(b); kamera.position.set(b.x+.25, b.y, b.z+.85); };
 $('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(0, 1.1, 4.2); };
