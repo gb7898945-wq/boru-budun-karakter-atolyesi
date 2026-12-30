@@ -6,7 +6,7 @@ export const AYARLAR = {
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Uzuv': [['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
-export const varsayilan = () => ({ cinsiyet: 0, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
+export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 0, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
 // Cinsiyet değişince, elle değiştirilmemiş ayarlar o cinsiyetin varsayılanına geçer (0 erkek, 1 kadın)
 const CINS_VARSAYILAN = [{ boy:175, kilo:35, kas:65, sac:2 }, { boy:165, kilo:35, kas:40, sac:3 }];
 export function cinsiyetSec(p, c) {
@@ -14,14 +14,17 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=9'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=10'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
 const TABAN = dizi(J.taban);
+// Performans için hazır düşük çokgenli ağlar (MakeHuman, CC0)
+const [L, LBIN] = await Promise.all([al('model/lod.json','json'), al('model/lod.bin','arrayBuffer')]);
+const lodDizi = ([t,o,n]) => new TUR[t](LBIN, o, n);
 
 const yukleyici = new THREE.TextureLoader();
-const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=9'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=10'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const [d1,d2,d3,d4,k1,k2,k3,k4,dGoz,dKas,dKirpik,s1,s2,s3] = await Promise.all(['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg','kadin1.jpg','kadin2.jpg','kadin3.jpg','kadin4.jpg','goz.png','kas.png','kirpik.png','sac1.png','sac2.png','sac3.png'].map(doku));
 
 // Deri + iç giysi (slip ve kadında göğüs bandı, temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
@@ -123,6 +126,26 @@ function bicimle(p) {
   return P;
 }
 
+// Bir ağı (saç, göz, düşük çokgenli gövde) temel gövdenin köşelerine oturtur
+function otur(P, q, oku) {
+  const r = oku(q.refs), w = oku(q.w), off = oku(q.off), vi = oku(q.vi);
+  const sk = q.olcek.map(([v1,v2,payda],e) => Math.abs(P[v1*3+e]-P[v2*3+e])/payda);
+  const k = new Float32Array(vi.length*3);
+  vi.forEach((v,i) => { for (let e=0;e<3;e++) k[i*3+e] = P[r[v*3]*3+e]*w[v*3] + P[r[v*3+1]*3+e]*w[v*3+1] + P[r[v*3+2]*3+e]*w[v*3+2] + sk[e]*off[v*3+e]; });
+  return k;
+}
+// Aynı konum köşesini paylaşan çizim köşelerine ortak normal (UV dikişinde iz olmaz)
+function ortakNormal(konum, ix, vi) {
+  const N = new Float32Array(konum.length), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i=0;i<ix.length;i+=3) {
+    a.fromArray(konum,ix[i]*3); b.fromArray(konum,ix[i+1]*3).sub(a); c.fromArray(konum,ix[i+2]*3).sub(a); b.cross(c);
+    for (let e=0;e<3;e++) { const v = vi[ix[i+e]]*3; N[v]+=b.x; N[v+1]+=b.y; N[v+2]+=b.z; }
+  }
+  const s = new Float32Array(konum.length);
+  vi.forEach((v,i) => a.fromArray(N,v*3).normalize().toArray(s,i*3));
+  return s;
+}
+
 export function karakterOlustur(p) {
   const P = bicimle(p), G = J.govde;
   const gvi = dizi(G.vi), gix = dizi(G.ix);
@@ -144,45 +167,51 @@ export function karakterOlustur(p) {
   grup.add(kemikler[0]); grup.updateMatrixWorld(true);
   const iskelet = new THREE.Skeleton(kemikler);
 
-  const ekle = (ad, veri, konum, malzeme, normal) => {
+  const ekle = (ad, veri, konum, malzeme, normal, oku = dizi) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(konum,3));
-    g.setAttribute('uv', new THREE.BufferAttribute(dizi(veri.uv),2));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(dizi(veri.si),4));
-    g.setAttribute('skinWeight', new THREE.BufferAttribute(dizi(veri.sw),4));
-    g.setIndex(new THREE.BufferAttribute(dizi(veri.ix).slice(),1));
+    g.setAttribute('uv', new THREE.BufferAttribute(oku(veri.uv),2));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(oku(veri.si),4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(oku(veri.sw),4));
+    g.setIndex(new THREE.BufferAttribute(oku(veri.ix).slice(),1));
     if (normal) g.setAttribute('normal', new THREE.BufferAttribute(normal,3)); else g.computeVertexNormals();
     const m = new THREE.SkinnedMesh(g, malzeme); m.name = ad; m.frustumCulled = false;
     grup.add(m); m.bind(iskelet, m.matrixWorld); return m;
   };
 
-  // Gövde: normaller ortak köşelerden (dikiş izi olmaz)
-  const N = new Float32Array(P.length), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  for (let i=0;i<gix.length;i+=3) {
-    const k = [gvi[gix[i]]*3, gvi[gix[i+1]]*3, gvi[gix[i+2]]*3];
-    a.fromArray(P,k[0]); b.fromArray(P,k[1]).sub(a); c.fromArray(P,k[2]).sub(a); b.cross(c);
-    for (const v of k) { N[v]+=b.x; N[v+1]+=b.y; N[v+2]+=b.z; }
-  }
-  const konum = new Float32Array(gvi.length*3), normal = new Float32Array(gvi.length*3), temel = new Float32Array(gvi.length*3);
-  gvi.forEach((v,i) => {
-    nokta(P[v*3],P[v*3+1],P[v*3+2]).toArray(konum,i*3);
-    a.fromArray(N,v*3).normalize().toArray(normal,i*3);
-    temel.set(TABAN.subarray(v*3,v*3+3), i*3);
-  });
+  // Gövde
   const deri = p.cinsiyet ? [k1,k2,k3,k4] : [d1,d2,d3,d4];
   ten.map = deri[p.koken > 60 ? 3 : p.yas > 55 ? 2 : p.yas > 38 ? 1 : 0];
   ustGiysi.value = p.cinsiyet;
-  ekle('govde', G, konum, ten, normal).geometry.setAttribute('temel', new THREE.BufferAttribute(temel,3));
+  const lod = p.ayrinti ? L[p.ayrinti === 2 ? 'cokDusuk' : p.cinsiyet ? 'kadinDusuk' : 'erkekDusuk'] : null;
+  let koseler = null, kenar = null;
+  if (lod) {
+    const ham = otur(P, lod, lodDizi), konum = new Float32Array(ham.length);
+    for (let i=0;i<ham.length;i+=3) nokta(ham[i],ham[i+1],ham[i+2]).toArray(konum,i);
+    const normal = ortakNormal(konum, lodDizi(lod.ix), lodDizi(lod.vi));
+    ekle('govde', lod, konum, ten, normal, lodDizi).geometry.setAttribute('temel', new THREE.BufferAttribute(otur(TABAN, lod, lodDizi),3));
+    kenar = lodDizi(lod.kenar);
+  } else {
+    const N = new Float32Array(P.length), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i=0;i<gix.length;i+=3) {
+      const k = [gvi[gix[i]]*3, gvi[gix[i+1]]*3, gvi[gix[i+2]]*3];
+      a.fromArray(P,k[0]); b.fromArray(P,k[1]).sub(a); c.fromArray(P,k[2]).sub(a); b.cross(c);
+      for (const v of k) { N[v]+=b.x; N[v+1]+=b.y; N[v+2]+=b.z; }
+    }
+    const konum = new Float32Array(gvi.length*3), normal = new Float32Array(gvi.length*3), temel = new Float32Array(gvi.length*3);
+    gvi.forEach((v,i) => {
+      nokta(P[v*3],P[v*3+1],P[v*3+2]).toArray(konum,i*3);
+      a.fromArray(N,v*3).normalize().toArray(normal,i*3);
+      temel.set(TABAN.subarray(v*3,v*3+3), i*3);
+    });
+    ekle('govde', G, konum, ten, normal).geometry.setAttribute('temel', new THREE.BufferAttribute(temel,3));
+    koseler = gvi;
+  }
 
   // Göz, kaş, kirpik, saç: gövde köşelerine oturtulur
   for (const ad of ['goz','kas','kirpik', ...(p.sac >= 1 ? ['sac'+Math.round(p.sac)] : [])]) {
-    const q = J.parca[ad], r = dizi(q.refs), w = dizi(q.w), off = dizi(q.off), vi = dizi(q.vi);
-    const sk = q.olcek.map(([v1,v2,payda],e) => Math.abs(P[v1*3+e]-P[v2*3+e])/payda);
-    const k = new Float32Array(vi.length*3), t = [0,0,0];
-    vi.forEach((v,i) => {
-      for (let e=0;e<3;e++) t[e] = P[r[v*3]*3+e]*w[v*3] + P[r[v*3+1]*3+e]*w[v*3+1] + P[r[v*3+2]*3+e]*w[v*3+2] + sk[e]*off[v*3+e];
-      nokta(...t).toArray(k,i*3);
-    });
+    const q = J.parca[ad], k = otur(P, q, dizi);
+    for (let i=0;i<k.length;i+=3) nokta(k[i],k[i+1],k[i+2]).toArray(k,i);
     ekle(ad, q, k, MALZEME[ad]);
   }
 
@@ -190,7 +219,7 @@ export function karakterOlustur(p) {
   const fark = (x,y,o) => eklem(y).sub(dunya[x]).multiplyScalar(o);
   const avuc = fark('elSag','elSag',0).add(dunya.elSag.clone().sub(dunya.onKolSag).normalize().multiplyScalar(.075));
   const onKol = fark('onKolSol','elSol',.55);
-  return { grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler: gvi };
+  return { grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
 }
 
 export function denetle(grup) {

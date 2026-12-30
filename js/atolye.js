@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=9';
-import { agKur } from './ag.js?v=9';
-import { ekipmanEkle } from './ekipman.js?v=9';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=9';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=10';
+import { agKur } from './ag.js?v=10';
+import { ekipmanEkle } from './ekipman.js?v=10';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=10';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -82,12 +82,24 @@ function panel() {
     dugme('Sıfırla', () => yukle({}));
   }
 }
+const AYRINTI = ['Tam', 'Düşük', 'Çok düşük'];
 function agPaneli() {
+  AYRINTI.forEach((ad, n) => {
+    dugme(ad, () => { ayar.ayrinti = n; secili = aktif = null; kur(); panel(); });
+    $('#panel').lastChild.classList.toggle('secili', ayar.ayrinti === n);
+  });
+  const sayi = document.createElement('p');
+  sayi.textContent = `Toplam ${denetle(karakter.grup).ucgen.toLocaleString('tr')} üçgen`;
+  $('#panel').append(sayi);
   dugme(agGoster ? 'Ağ çizgileri: açık' : 'Ağ çizgileri: kapalı', () => { agGoster = !agGoster; agGuncelle(); panel(); });
+  if (ayar.ayrinti) {
+    const n = document.createElement('p'); n.textContent = 'Nokta düzenleme için "Tam" seç. Yaptığın düzenlemeler düşük ağda da görünür.';
+    $('#panel').append(n); return;
+  }
   dugme(aynali ? 'İki taraf birlikte: açık' : 'İki taraf birlikte: kapalı', () => { aynali = !aynali; if (aktif) { aktif.a = aynali; kur(); } panel(); });
   dugme('Geri al', () => { ayar.duzen.pop(); aktif = null; kur(); panel(); });
   dugme('Düzenlemeleri sil', () => { ayar.duzen = []; secili = aktif = null; kur(); panel(); });
-  const not = document.createElement('p');
+  const not = document.createElement('p'); not.id = 'secim';
   not.textContent = secili === null ? 'Modelde bir noktaya dokun.' : `Seçili köşe: ${secili}`;
   $('#panel').append(not);
   if (secili === null) return;

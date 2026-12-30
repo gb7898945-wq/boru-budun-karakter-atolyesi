@@ -1,7 +1,7 @@
 // Ağ (topoloji) görünümü ve nokta düzenleme
 import * as THREE from 'three';
 
-const yanit = await fetch('./model/ag.bin?v=9');
+const yanit = await fetch('./model/ag.bin?v=10');
 if (!yanit.ok) throw new Error('model/ag.bin bulunamadı');
 const KENAR = new Uint16Array(await yanit.arrayBuffer()); // dörtgen kenarları (temel köşe çiftleri)
 
@@ -19,11 +19,13 @@ export function agKur(sahne) {
     guncelle(karakter, secili, goster) {
       karakter.grup.updateMatrixWorld(true); karakter.iskelet.update();
       govde = karakter.grup.getObjectByName('govde');
-      kopya = new Map(); karakter.koseler.forEach((v, i) => { if (!kopya.has(v)) kopya.set(v, i); });
+      kopya = new Map(); karakter.koseler?.forEach((v, i) => { if (!kopya.has(v)) kopya.set(v, i); });
+      if (!karakter.koseler) secili = null; // düşük ayrıntıda nokta seçilmez
       cizgi.visible = goster;
       if (goster) {
-        const p = new Float32Array(KENAR.length * 3), a = new THREE.Vector3();
-        KENAR.forEach((v, n) => yer(kopya.get(v), a).toArray(p, n * 3));
+        const kose = karakter.kenar ?? Array.from(KENAR, v => kopya.get(v));
+        const p = new Float32Array(kose.length * 3), a = new THREE.Vector3();
+        kose.forEach((i, n) => yer(i, a).toArray(p, n * 3));
         cizgi.geometry.dispose();
         cizgi.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3));
       }
@@ -32,6 +34,7 @@ export function agKur(sahne) {
     },
     // dokunulan yerdeki en yakın temel köşe; boşluğa dokunulursa null
     sec(karakter, isin) {
+      if (!karakter.koseler) return null;
       govde.computeBoundingSphere(); govde.computeBoundingBox();
       const vurus = isin.intersectObject(govde)[0];
       if (!vurus) return null;
