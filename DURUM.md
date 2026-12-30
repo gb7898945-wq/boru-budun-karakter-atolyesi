@@ -18,5 +18,8 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
 - Yükleme (ana klasör): https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi/upload/main
+- Yükleme (js): https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi/upload/main/js
+- Yükleme (model): https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi/upload/main/model
+- Yükleme (doku): https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi/upload/main/doku
 - Depo ana sayfası: https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi
 - Atölye: https://gb7898945-wq.github.io/boru-budun-karakter-atolyesi/
