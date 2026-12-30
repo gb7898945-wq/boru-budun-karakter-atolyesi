@@ -11,14 +11,14 @@ const YUZ = [['yGozBoy','Göz boyutu','eyes/eye-scale','decr','incr'],['yGozAcik
 const ORANLAR = [['pV','V gövde (dar ↔ geniş omuz)','torso/torso-vshape'],['pGovdeD','Gövde derinliği','torso/torso-scale-depth'],['pKalcaD','Kalça derinliği','hip/hip-scale-depth'],['pBoyunB','Boyun boyu','measure/measure-neck-height'],['pPazuB','Üst kol boyu','measure/measure-upperarm-length'],['pOnKolB','Ön kol boyu','measure/measure-lowerarm-length'],['pUylukB','Uyluk boyu','measure/measure-upperleg-height'],['pBaldirB','Baldır boyu','measure/measure-lowerleg-height']];
 
 export const AYARLAR = {
-  'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',18,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
+  'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş (0,1 ≈ 1 aylık)',0.1,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Yüz': YUZ.map(([ad,etiket]) => [ad,etiket,0,100,50]),
   'Kas': [['kTum','Tüm kaslar',0,100,50],['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
   'Biçim': [['oKarin','Karın çıkıklığı',0,100,50], ...OLCULER.map(([ad,etiket]) => [ad,etiket,0,100,50])],
   'Oran': [['pTip','Oran tipi (sıra dışı ↔ ideal)',0,100,50], ...ORANLAR.map(([ad,etiket]) => [ad,etiket,0,100,50]), ['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
-export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 1, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
+export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 1, siklik: 0, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
 // Cinsiyet değişince, elle değiştirilmemiş ayarlar o cinsiyetin varsayılanına geçer (0 erkek, 1 kadın)
 const CINS_VARSAYILAN = [{ boy:175, kilo:35, kas:65, sac:2 }, { boy:165, kilo:35, kas:40, sac:3 }];
 export function cinsiyetSec(p, c) {
@@ -26,7 +26,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=21'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=22'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -149,7 +149,13 @@ function bicimle(p) {
   const kasA = uc(p.kas/100), kiloA = uc(p.kilo < 35 ? p.kilo/70 : .5 + (p.kilo-35)/130);
   const asya = p.koken/100, yasli = THREE.MathUtils.clamp((p.yas-25)/50, 0, 1);
   const cins = p.cinsiyet ? 'female' : 'male', goz = uc(p.gogusB/100);
-  for (const [y,yw] of [['young',1-yasli],['old',yasli*.8]]) {
+  // Yaş ağırlıkları: bebek (≤1) → çocuk (10) → genç (18+) → yaşlı
+  const t = THREE.MathUtils.clamp, bebek = t((10-p.yas)/9, 0, 1), cocuk = p.yas < 10 ? 1-bebek : t((18-p.yas)/8, 0, 1), buyuk = 1-bebek-cocuk;
+  for (const [y,w0] of [['baby',bebek],['child',cocuk]]) {
+    ekle(`macrodetails/caucasian-${cins}-${y}`, (1-asya)*w0); ekle(`macrodetails/asian-${cins}-${y}`, asya*w0);
+    for (const k in kiloA) ekle(`macrodetails/universal-${cins}-${y}-averagemuscle-${k}weight`, w0*kiloA[k]);
+  }
+  for (const [y,yw] of [['young',(1-yasli)*buyuk],['old',yasli*.8*buyuk]]) {
     ekle(`macrodetails/caucasian-${cins}-${y}`, (1-asya)*yw); ekle(`macrodetails/asian-${cins}-${y}`, asya*yw);
     for (const m in kasA) for (const k in kiloA) {
       const w = yw*kasA[m]*kiloA[k];
@@ -211,7 +217,18 @@ function ortakNormal(konum, ix, vi) {
   return s;
 }
 
-export function karakterOlustur(p) {
+// Yaklaşık boy eğrisi (yaş, erkek yetişkin 176 cm'ye göre)
+const BOY_EGRI = [[.1,55],[.5,67],[1,76],[2,88],[4,103],[7,122],[10,138],[14,163],[18,176]];
+export const COCUK_YASI = 18;
+// Çocukta yetişkin beden ayarları (kas, ölçü, oran, nokta düzenleme) uygulanmaz
+function cocukAyari(p) {
+  let i = 1; while (BOY_EGRI[i][0] < p.yas) i++;
+  const [a,x] = BOY_EGRI[i-1], [b,y] = BOY_EGRI[i], h = x + (y-x)*Math.max(0, p.yas-a)/(b-a), v = varsayilan();
+  return { ...v, cinsiyet: p.cinsiyet, ayrinti: p.ayrinti, siklik: p.siklik, yas: p.yas, koken: p.koken, kilo: p.kilo, kas: 50, sac: p.yas < 1 ? 0 : p.sac, boy: p.boy*h/176 };
+}
+
+export function karakterOlustur(ayar) {
+  const p = ayar.yas < COCUK_YASI ? cocukAyari(ayar) : ayar;
   const P = bicimle(p), G = J.govde;
   const gvi = dizi(G.vi), gix = dizi(G.ix);
   let alt = Infinity, ust = -Infinity;
@@ -288,12 +305,12 @@ export function karakterOlustur(p) {
   const basY = tepe - .058*s, B = V.filter(v => v.y > basY - .006 && Math.abs(v.x) < .14);
   const uc = (e, f) => f(...B.map(v => v[e]));
   const bas = { y: basY, tepe, rx: (uc('x',Math.max)-uc('x',Math.min))/2, rz: (uc('z',Math.max)-uc('z',Math.min))/2, z: (uc('z',Math.max)+uc('z',Math.min))/2 };
-  const belY = eklem('bel').y - .02*s, W = V.filter(v => Math.abs(v.y-belY) < .025 && Math.abs(v.x) < 2.3*olcek);
+  const belY = eklem('bel').y - .02*s, W = V.filter(v => Math.abs(v.y-belY) < .025 && Math.abs(v.x) < (ayar.yas < COCUK_YASI ? .095*p.boy/100 : 2.3*olcek));
   const belZ = (Math.max(...W.map(v => v.z)) + Math.min(...W.map(v => v.z)))/2;
   const yari = new Array(48).fill(0);
   for (const v of W) { const i = (Math.round(Math.atan2(v.x, v.z-belZ)/(Math.PI*2)*48)+48)%48; yari[i] = Math.max(yari[i], Math.hypot(v.x, v.z-belZ)); }
   const dolu = yari.map((u,i) => { for (let k=0;k<24;k++) { const a = Math.max(yari[(i+k)%48], yari[(i-k+48)%48]); if (a) return Math.max(u,a); } return .15; });
-  return { olcu: { s, bas, bel: { y: belY, z: belZ, yari: dolu } }, grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
+  return { boy: p.boy/100, cocuk: ayar.yas < COCUK_YASI, bebek: ayar.yas < 1, olcu: { s, bas, bel: { y: belY, z: belZ, yari: dolu } }, grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
 }
 
 export function denetle(grup) {

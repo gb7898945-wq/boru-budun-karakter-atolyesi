@@ -31,7 +31,7 @@ function giydir(karakter, kumas, pantolon, cizme, serit) {
   const kemikler = karakter.iskelet.bones, { bel, s } = karakter.olcu;
   const ad = i => { let k = 0; for (let j=1;j<4;j++) if (W.getComponent(i,j) > W.getComponent(i,k)) k = j; return kemikler[I.getComponent(i,k)].name; };
   const adlar = Array.from({length:P.count}, (_,i) => ad(i));
-  const boyunY = karakter.kemik('bas').getWorldPosition(v3()).y - .075*s, cizmeY = .43*s;
+  const boyunY = karakter.kemik('bas').getWorldPosition(v3()).y - .075*s, diz = karakter.kemik('baldirSol').getWorldPosition(v3()).y, cizmeY = .86*diz;
   const ag = (konum, indeks, si, sw, malzeme) => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(konum,3));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si,4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw,4));
@@ -59,18 +59,18 @@ function giydir(karakter, kumas, pantolon, cizme, serit) {
   const n = bel.yari.length, kat = 8, konum = [], si = [], sw = [], indeks = [];
   for (let j=0;j<=kat;j++) for (let i=0;i<n;i++) {
     const t = j/kat, q = i/n*Math.PI*2, u = bel.yari[i] + .019 + .09*t*s, x = Math.sin(q)*u;
-    konum.push(x, bel.y - t*.47*s, bel.z + Math.cos(q)*u);
+    konum.push(x, bel.y - t*(bel.y-diz)*.84, bel.z + Math.cos(q)*u);
     const b = bacak[x > 0 ? 0 : 1], w = b < 0 ? 0 : t*.8*Math.min(1, Math.abs(x)/.08);
     si.push(kalca, Math.max(b,0), 0, 0); sw.push(1-w, w, 0, 0);
     if (j < kat) { const a = j*n+i, c = j*n+(i+1)%n; indeks.push(a, a+n, c, c, a+n, c+n); }
   }
-  ag(konum, indeks, si, sw, kumas);
+  if (!karakter.bebek) ag(konum, indeks, si, sw, kumas); // bebek otururken etek yok
   // Yaka ve kapama şeridi (sağdan sola kapanan üçgen yaka)
   const on = (x,y) => { let z = -1; for (let i=0;i<ust.length;i+=3) if (Math.abs(ust[i]-x) < .025 && Math.abs(ust[i+1]-y) < .025) z = Math.max(z, ust[i+2]); return z < 0 ? bel.z+.12 : z+.006; };
-  for (const yol of [[[-.055,boyunY-.015],[.085,boyunY-.19*s]], [[.055,boyunY-.015],[.085,boyunY-.19*s],[.09,bel.y+.03]]]) {
+  for (const yol of [[[-.055*s,boyunY-.015*s],[.085*s,boyunY-.19*s]], [[.055*s,boyunY-.015*s],[.085*s,boyunY-.19*s],[.09*s,bel.y+.03*s]]]) {
     const nok = [];
     for (let k=1;k<yol.length;k++) for (let t=0;t<=8;t++) { const x = yol[k-1][0]+(yol[k][0]-yol[k-1][0])*t/8, y = yol[k-1][1]+(yol[k][1]-yol[k-1][1])*t/8; nok.push(v3(x,y,on(x,y))); }
-    karakter.kemik('bel').add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(nok), 48, .009, 6), serit));
+    karakter.kemik('bel').add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(nok), 48, .009*s, 6), serit));
     karakter.kemik('bel').children.at(-1).position.copy(karakter.kemik('bel').getWorldPosition(v3())).negate();
   }
 }
@@ -79,7 +79,9 @@ function giydir(karakter, kumas, pantolon, cizme, serit) {
 const uretec = t => () => { t = (t + 0x6D2B79F5) | 0; let x = Math.imul(t ^ t >>> 15, 1 | t); x ^= x + Math.imul(x ^ x >>> 7, 61 | x); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
 const v3 = (x,y,z) => new THREE.Vector3(x,y,z);
 
-export function ekipmanEkle(karakter, ekipman) {
+export function ekipmanEkle(karakter, secilen) {
+  // Çocuk her zaman giyiniktir; silah, zırh ve savaş kemeri verilmez
+  const ekipman = karakter.cocuk ? { tohum: secilen.tohum, giysi: true } : secilen;
   const r = uretec(ekipman.tohum || 1), sec = L => L[Math.floor(r()*L.length)], ara = (a,b) => a + (b-a)*r();
   const mad = (color, metalness, roughness, tur, tekrar=3) => new THREE.MeshStandardMaterial({ color, metalness, roughness, side: THREE.DoubleSide, map: doku(tur,tekrar), envMap: metalness ? yansima() : null });
   const demir = mad(0x6f7276,.75,.55,'demir'), susMetali = mad(sec([0xb08d46,0xc9c7bd]),.85,.4,'demir',2);

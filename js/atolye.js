@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=21';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=21';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=22';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=22';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=21';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=21';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=22';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=22';
 
-import { kasHazirla, kasUygula } from './kas.js?v=21';
+import { kasHazirla, kasUygula } from './kas.js?v=22';
+
+import { sikla } from './sikla.js?v=22';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -37,9 +39,19 @@ function pozUygula() {
   }
   K('bas').rotation.y = r('basC'); K('bel').rotation.x = r('belE');
   kasUygula(karakter, poz);
+  if (ayar.yas < 1) { // bebek ayakta duramaz: oturur
+    for (const t of ['Sol','Sag']) { K('uyluk'+t).rotation.x = -Math.PI/2; K('baldir'+t).rotation.x = .5; K('ustKol'+t).rotation.z = 0; K('onKol'+t).rotation.x = -.5; }
+    K('bel').rotation.x = 0;
+    karakter.grup.position.y = .05 - karakter.kemik('uylukSol').getWorldPosition(new THREE.Vector3()).y + karakter.grup.position.y;
+  }
   agGuncelle();
 }
-function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster); }
+let sonBoy = 1.75;
+function cerceve() { // boy çok değişince kamera karaktere yaklaşır ya da uzaklaşır
+  const h = karakter.boy; if (Math.abs(h-sonBoy) < .08) return;
+  kamera.position.sub(kontrol.target).multiplyScalar(h/sonBoy); kontrol.target.set(0, h*(karakter.bebek ? .35 : .54), 0); kamera.position.add(kontrol.target); sonBoy = h;
+}
+function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster && !ayar.siklik); }
 function kur() {
   if (!dokuHazirMi(ayar)) { // yeni doku inene kadar eski görünüm kalır
     bildir('Doku yükleniyor…');
@@ -55,7 +67,7 @@ function kur() {
     karakter.iskelet.dispose();
   }
   karakter = karakterOlustur(ayar);
-  ekipmanEkle(karakter, ekipman); kasHazirla(karakter); sahne.add(karakter.grup); pozUygula();
+  ekipmanEkle(karakter, ekipman); sikla(karakter, ayar.siklik); if (!karakter.cocuk) kasHazirla(karakter); sahne.add(karakter.grup); pozUygula(); cerceve();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
 const bildir = m => { $('#durum').textContent = m; };
@@ -68,7 +80,8 @@ function yukle(v) {
 const dugme = (yazi, is) => { const b = document.createElement('button'); b.textContent = yazi; b.onclick = is; $('#panel').append(b); };
 function surgu([ad,etiket,min,max], hedef, degisti) {
   const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('b');
-  i.type = 'range'; i.min = min; i.max = max; i.value = s.textContent = hedef[ad];
+  i.type = 'range'; i.min = min; i.max = max; if (ad === 'yas') i.step = .1;
+  i.value = s.textContent = hedef[ad];
   i.oninput = () => { hedef[ad] = +i.value; s.textContent = i.value; degisti(); };
   l.append(etiket, s, i); $('#panel').append(l);
 }
@@ -125,15 +138,17 @@ function tipPaneli() {
 }
 const AYRINTI = ['Tam', 'Düşük', 'Çok düşük'];
 function agPaneli() {
-  AYRINTI.forEach((ad, n) => {
-    dugme(ad, () => { ayar.ayrinti = n; secili = aktif = null; kur(); panel(); });
-    $('#panel').lastChild.classList.toggle('secili', ayar.ayrinti === n);
+  const durumU = { y: ayar.siklik ? 2 + ayar.siklik : 2 - ayar.ayrinti };
+  surgu(['y', 'Üçgen yoğunluğu (0 az · 4 çok)', 0, 4], durumU, () => {
+    ayar.ayrinti = Math.max(0, 2-durumU.y); ayar.siklik = Math.max(0, durumU.y-2); secili = aktif = null; yenile();
   });
-  const sayi = document.createElement('p');
-  sayi.textContent = `Toplam ${denetle(karakter.grup).ucgen.toLocaleString('tr')} üçgen`;
+  $('#panel').lastChild.querySelector('input').onchange = () => requestAnimationFrame(panel);
+  const sayi = document.createElement('p'); let n = 0;
+  karakter.grup.traverse(m => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count)/3; });
+  sayi.textContent = `Toplam ${Math.round(n).toLocaleString('tr')} üçgen (her şey dahil)`;
   $('#panel').append(sayi);
   dugme(agGoster ? 'Ağ çizgileri: açık' : 'Ağ çizgileri: kapalı', () => { agGoster = !agGoster; agGuncelle(); panel(); });
-  if (ayar.ayrinti) {
+  if (ayar.ayrinti || ayar.siklik || karakter.cocuk) {
     const n = document.createElement('p'); n.textContent = 'Nokta düzenleme için "Tam" seç. Yaptığın düzenlemeler düşük ağda da görünür.';
     $('#panel').append(n); return;
   }
