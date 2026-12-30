@@ -1,6 +1,6 @@
 // Kaydetme, yükleme, dışa aktarma
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=11';
+import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=12';
 
 const KAYIT = 'boru-budun-karakter';
 const paket = (ayar, ekipman) => JSON.stringify({ surum: 1, ayar, ekipman }, null, 1);
@@ -22,7 +22,7 @@ export function coz(v) {
   if (Array.isArray(v?.ayar?.duzen)) ayar.duzen = v.ayar.duzen.slice(0, 100)
     .filter(d => Number.isInteger(d?.v) && d.v >= 0 && d.v < KOSE_SAYISI)
     .map(d => ({ v: d.v, r: sinir(d.r, .15, 2), m: sinir(d.m, -.6, .6), a: !!d.a }));
-  ayar.ayrinti = [1, 2].includes(v?.ayar?.ayrinti) ? v.ayar.ayrinti : 0;
+  if ([0, 1, 2].includes(v?.ayar?.ayrinti)) ayar.ayrinti = v.ayar.ayrinti; // yoksa varsayılan (Düşük)
   return { ayar, ekipman: { kilic: !!v?.ekipman?.kilic, kalkan: !!v?.ekipman?.kalkan } };
 }
 export const kaydet = (a, e) => localStorage.setItem(KAYIT, paket(a, e));
