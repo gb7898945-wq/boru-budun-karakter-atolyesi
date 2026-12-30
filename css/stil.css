@@ -1,0 +1,10 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#121317;color:#eee;font:15px system-ui}
+body{display:flex;flex-direction:column;height:100dvh}
+#sahne{width:100%;flex:1;min-height:0;touch-action:none}
+#durum{padding:4px 10px;font-size:13px;color:#d8b36a}
+#sekmeler{display:flex}#sekmeler button{flex:1;margin:0;border-radius:0}
+#panel{height:36dvh;overflow:auto;padding:8px 12px}
+button{background:#2a2d35;color:#eee;border:0;border-radius:8px;padding:12px;margin:4px;font:inherit}
+button.secili{background:#8a6a2f}
+label{display:flex;flex-wrap:wrap;justify-content:space-between;margin-bottom:6px}
+input[type=range]{width:100%;height:32px;accent-color:#c99a45}
