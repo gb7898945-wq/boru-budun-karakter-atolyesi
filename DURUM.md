@@ -15,6 +15,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 9. Deri dokusu, kıyafet; çevrimdışı kullanım
 - [ ] 10. Gerçekçi insan modeli (CC0 gövde, deri, göz, kaş, kirpik, saç) — **onay bekliyor**
 - [ ] 11. Erkek ve kadın temel modeli (Gövde sekmesinde seçim) — **onay bekliyor**
+- [ ] 12. Ağ (topoloji) görünümü ve noktadan itme/çekme — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
