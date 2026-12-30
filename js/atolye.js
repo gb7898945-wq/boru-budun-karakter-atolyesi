@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=22';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=22';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=23';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=23';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=22';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=22';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=23';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=23';
 
-import { kasHazirla, kasUygula } from './kas.js?v=22';
+import { kasHazirla, kasUygula } from './kas.js?v=23';
 
-import { sikla } from './sikla.js?v=22';
+import { sikla } from './sikla.js?v=23';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -39,17 +39,20 @@ function pozUygula() {
   }
   K('bas').rotation.y = r('basC'); K('bel').rotation.x = r('belE');
   kasUygula(karakter, poz);
-  if (ayar.yas < 1) { // bebek ayakta duramaz: oturur
-    for (const t of ['Sol','Sag']) { K('uyluk'+t).rotation.x = -Math.PI/2; K('baldir'+t).rotation.x = .5; K('ustKol'+t).rotation.z = 0; K('onKol'+t).rotation.x = -.5; }
-    K('bel').rotation.x = 0;
-    karakter.grup.position.y = .05 - karakter.kemik('uylukSol').getWorldPosition(new THREE.Vector3()).y + karakter.grup.position.y;
+  const otur = THREE.MathUtils.clamp((16/12 - ayar.yas) / (8/12), 0, 1); // 8 aya kadar oturur, 16 ayda ayakta
+  karakter.grup.position.y = 0;
+  if (otur) {
+    for (const t of ['Sol','Sag']) { K('uyluk'+t).rotation.x = -Math.PI/2*otur; K('baldir'+t).rotation.x = .5*otur; K('onKol'+t).rotation.x = -.5*otur; }
+    karakter.grup.updateMatrixWorld(true);
+    const kalcaY = karakter.kemik('uylukSol').getWorldPosition(new THREE.Vector3()).y;
+    karakter.grup.position.y = -(kalcaY - .05) * otur**2;
   }
   agGuncelle();
 }
 let sonBoy = 1.75;
 function cerceve() { // boy çok değişince kamera karaktere yaklaşır ya da uzaklaşır
-  const h = karakter.boy; if (Math.abs(h-sonBoy) < .08) return;
-  kamera.position.sub(kontrol.target).multiplyScalar(h/sonBoy); kontrol.target.set(0, h*(karakter.bebek ? .35 : .54), 0); kamera.position.add(kontrol.target); sonBoy = h;
+  const h = karakter.boy; if (Math.abs(h-sonBoy) < .015) return;
+  kamera.position.sub(kontrol.target).multiplyScalar(h/sonBoy); kontrol.target.set(0, h*.54, 0); kamera.position.add(kontrol.target); sonBoy = h;
 }
 function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster && !ayar.siklik); }
 function kur() {
@@ -78,7 +81,21 @@ function yukle(v) {
   kur(); panel();
 }
 const dugme = (yazi, is) => { const b = document.createElement('button'); b.textContent = yazi; b.onclick = is; $('#panel').append(b); };
+// Yaş basamakları: 2 yaşa kadar ay ay, 18'e kadar üçer ay, sonrası yıl yıl
+const YASLAR = [...Array.from({length:23}, (_,i) => (i+1)/12), ...Array.from({length:64}, (_,i) => 2+i/4), ...Array.from({length:58}, (_,i) => 18+i)];
+const yasYazi = y => { const ay = Math.round(y*12); return ay < 24 ? ay + ' aylık' : y < 18 ? Math.floor(ay/12) + ' yaş' + (ay%12 ? ' ' + ay%12 + ' ay' : '') : Math.round(y) + ' yaş'; };
+function yasSurgusu() {
+  const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('b');
+  const sira = () => YASLAR.reduce((en,y,n) => Math.abs(y-ayar.yas) < Math.abs(YASLAR[en]-ayar.yas) ? n : en, 0);
+  const sec = n => { n = Math.max(0, Math.min(YASLAR.length-1, n)); ayar.yas = YASLAR[n]; i.value = n; s.textContent = yasYazi(ayar.yas); yenile(); };
+  i.type = 'range'; i.min = 0; i.max = YASLAR.length-1; i.value = sira(); s.textContent = yasYazi(ayar.yas);
+  i.oninput = () => sec(+i.value); i.onchange = () => requestAnimationFrame(panel);
+  l.append('Yaş', s, i); $('#panel').append(l);
+  dugme('Yaş −', () => { sec(sira()-1); requestAnimationFrame(panel); });
+  dugme('Yaş +', () => { sec(sira()+1); requestAnimationFrame(panel); });
+}
 function surgu([ad,etiket,min,max], hedef, degisti) {
+  if (ad === 'yas') return yasSurgusu();
   const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('b');
   i.type = 'range'; i.min = min; i.max = max; if (ad === 'yas') i.step = .1;
   i.value = s.textContent = hedef[ad];
@@ -109,7 +126,7 @@ function panel() {
   else if (sekme === 'Poz') {
     POZLAR.forEach(a => surgu(a, poz, pozUygula));
     const baslik = document.createElement('p'); baslik.textContent = 'Göktürk donanımı (kodla üretilir)'; $('#panel').append(baslik);
-    for (const [ad, etiket] of PARCALAR) {
+    for (const [ad, etiket] of PARCALAR.filter(a => !karakter.cocuk || a[0] === 'giysi')) {
       dugme(etiket, () => { ekipman[ad] = !ekipman[ad]; kur(); panel(); });
       $('#panel').lastChild.classList.toggle('secili', !!ekipman[ad]);
     }

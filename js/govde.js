@@ -11,7 +11,7 @@ const YUZ = [['yGozBoy','Göz boyutu','eyes/eye-scale','decr','incr'],['yGozAcik
 const ORANLAR = [['pV','V gövde (dar ↔ geniş omuz)','torso/torso-vshape'],['pGovdeD','Gövde derinliği','torso/torso-scale-depth'],['pKalcaD','Kalça derinliği','hip/hip-scale-depth'],['pBoyunB','Boyun boyu','measure/measure-neck-height'],['pPazuB','Üst kol boyu','measure/measure-upperarm-length'],['pOnKolB','Ön kol boyu','measure/measure-lowerarm-length'],['pUylukB','Uyluk boyu','measure/measure-upperleg-height'],['pBaldirB','Baldır boyu','measure/measure-lowerleg-height']];
 
 export const AYARLAR = {
-  'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş (0,1 ≈ 1 aylık)',0.1,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
+  'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',1/12,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Yüz': YUZ.map(([ad,etiket]) => [ad,etiket,0,100,50]),
   'Kas': [['kTum','Tüm kaslar',0,100,50],['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
@@ -26,7 +26,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=22'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=23'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -43,7 +43,7 @@ const lodDizi = ([t,o,n]) => new TUR[t](LBIN, o, n);
 
 // Dokular yalnız gerektiğinde yüklenir, kullanılmayanlar bellekten atılır (telefon belleği için)
 const DERI = [['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg'], ['kadin1.jpg','kadin2.jpg','kadin3.jpg','kadin4.jpg']];
-const deriAdi = p => DERI[p.cinsiyet][p.koken > 60 ? 3 : p.yas > 55 ? 2 : p.yas > 38 ? 1 : 0];
+const deriAdi = p => DERI[p.yas < 16 ? 1 : p.cinsiyet][p.koken > 60 ? 3 : p.yas > 55 ? 2 : p.yas > 38 ? 1 : 0];
 const sacAdi = p => p.sac >= 1 ? 'sac' + Math.round(p.sac) : null;
 const dokuAdlari = p => [deriAdi(p), 'goz.png', 'kas.png', 'kirpik.png', ...(sacAdi(p) ? [sacAdi(p)+'.png'] : [])];
 const hazir = new Map(), bekleyen = new Map();
@@ -218,13 +218,16 @@ function ortakNormal(konum, ix, vi) {
 }
 
 // Yaklaşık boy eğrisi (yaş, erkek yetişkin 176 cm'ye göre)
-const BOY_EGRI = [[.1,55],[.5,67],[1,76],[2,88],[4,103],[7,122],[10,138],[14,163],[18,176]];
+const BOY_EGRI = [[1/12,54],[2/12,58],[3/12,61],[4/12,63.5],[6/12,67],[9/12,72],[1,76],[1.5,82],[2,88],[4,103],[7,122],[10,138],[14,163],[18,176]];
 export const COCUK_YASI = 18;
 // Çocukta yetişkin beden ayarları (kas, ölçü, oran, nokta düzenleme) uygulanmaz
 function cocukAyari(p) {
   let i = 1; while (BOY_EGRI[i][0] < p.yas) i++;
   const [a,x] = BOY_EGRI[i-1], [b,y] = BOY_EGRI[i], h = x + (y-x)*Math.max(0, p.yas-a)/(b-a), v = varsayilan();
-  return { ...v, cinsiyet: p.cinsiyet, ayrinti: p.ayrinti, siklik: p.siklik, yas: p.yas, koken: p.koken, kilo: p.kilo, kas: 50, sac: p.yas < 1 ? 0 : p.sac, boy: p.boy*h/176 };
+  return { ...v, cinsiyet: p.cinsiyet, ayrinti: p.ayrinti, siklik: p.siklik, yas: p.yas, koken: p.koken, kilo: p.kilo, kas: 50, sac: p.yas < .5 ? 0 : p.sac, boy: p.boy*h/176,
+    // çocukta da düzenlenebilenler: baş, gövde, kol, bacak, el, ayak, yüz
+    ...Object.fromEntries(['yuz','govde','kol','bacak','el','ayak', ...YUZ.map(a => a[0])].map(k => [k, p[k]])),
+    bas: Math.min(118, p.bas + Math.max(0, 1-p.yas)*12) }; // küçük bebekte baş bedene göre büyük
 }
 
 export function karakterOlustur(ayar) {
