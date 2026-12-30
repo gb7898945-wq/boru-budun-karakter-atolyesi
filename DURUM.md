@@ -23,7 +23,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 17. Anatomi: dokuz bölgesel kas sürgüsü (Kas sekmesi) — **onay bekliyor**
 - [ ] 18. Vücut biçimi: ölçü hedefleri (Biçim sekmesi) ve Göktürk hazır tipleri — **onay bekliyor**
 - [ ] 19. Yüz biçimi: 23 yüz sürgüsü ve Göktürk yüzü (Yüz sekmesi, MakeHuman CC0) — **onay bekliyor**
-- [ ] 20. Kodla üretilen Göktürk donanımı: kılıç, kalkan, yay, sadak, miğfer, kemer (Poz sekmesi) — **onay bekliyor**
+- [ ] 20. Kodla üretilen Göktürk donanımı: kılıç, kalkan, yay, sadak, miğfer, kemer (Poz sekmesi); döneme uygunluk için kaftan, çizme, lamel miğfer, kın eklendi — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
