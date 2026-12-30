@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ } from './tipler.js?v=18';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=18';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN } from './tipler.js?v=19';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=19';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=18';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=18';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=19';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=19';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -77,6 +77,10 @@ function panel() {
     $('#panel').lastChild.classList.toggle('secili', ayar.cinsiyet === c);
   });
   if (sekme === 'Biçim') tipPaneli();
+  if (sekme === 'Oran') {
+    dugme('Atlı savaşçı oranı', () => { Object.assign(ayar, ATLI_ORAN); kur(); panel(); bildir('Atlı savaşçı oranı uygulandı (tasarım yorumu)'); });
+    dugme('Oranları sıfırla', () => { for (const [ad,,,,v] of AYARLAR['Oran']) ayar[ad] = v; kur(); panel(); });
+  }
   if (sekme === 'Yüz') {
     dugme('Göktürk yüzü', () => { Object.assign(ayar, GOKTURK_YUZ); kur(); panel(); bildir('Göktürk yüzü uygulandı (tasarım yorumu)'); });
     dugme('Yüzü sıfırla', () => { for (const [ad,,,,v] of AYARLAR['Yüz']) ayar[ad] = v; kur(); panel(); });
@@ -158,7 +162,7 @@ tuval.addEventListener('pointerup', e => {
   secili = v; aktif = null; agGuncelle(); panel();
 });
 $('#dosya').onchange = async e => { try { yukle(JSON.parse(await e.target.files[0].text())); bildir('Dosya açıldı'); } catch { bildir('Geçersiz dosya'); } e.target.value = ''; };
-for (const ad of ['Gövde','Biçim','Yüz','Kas','Baş','Uzuv','Poz','Ağ','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); agGuncelle(); if (ad === 'Yüz') $('#yakin').click(); }; $('#sekmeler').append(b); }
+for (const ad of ['Gövde','Biçim','Yüz','Kas','Baş','Oran','Poz','Ağ','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); agGuncelle(); if (ad === 'Yüz') $('#yakin').click(); }; $('#sekmeler').append(b); }
 function boyutla() { const c = cizici.domElement, w = c.clientWidth, h = c.clientHeight; cizici.setSize(w, h, false); kamera.aspect = w/h; kamera.updateProjectionMatrix(); }
 new ResizeObserver(boyutla).observe($('#sahne'));
 await dokuHazirla(ayar);

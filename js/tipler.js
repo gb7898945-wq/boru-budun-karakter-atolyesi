@@ -1,5 +1,5 @@
 // Göktürk hazır beden tipleri. Tasarım yorumudur: döneme ait ölçülmüş beden verisi yoktur.
-import { varsayilan, cinsiyetSec } from './govde.js?v=18';
+import { varsayilan, cinsiyetSec } from './govde.js?v=19';
 
 const KAGANLIK_1 = 'I. Göktürk Kağanlığı (552–630)';
 const FETRET = 'Fetret: Tang egemenliği (630–682)';
@@ -19,6 +19,9 @@ export const TIPLER = [
 
 // Göktürk yüzü: geniş yüz, belirgin elmacık, çekik göz. Balbal ve büstlerden esinli tasarım yorumudur.
 export const GOKTURK_YUZ = { koken:75, yGozAcik:32, yGozUc:68, yPinar:72, yKapak:65, yElmacik:80, yKemer:45, yBurunSirt:58, yUstDudak:45, yCeneKemik:62, yAlin:45 };
+
+// Atlı bozkır savaşçısı oranı: geniş omuz, derin göğüs, biraz kısa baldır. Ölçülmüş veri değil, tasarım yorumudur.
+export const ATLI_ORAN = { pTip:60, pV:68, pGovdeD:62, pBaldirB:40, pUylukB:47 };
 
 // Varsayılandan başlar; ağ ayrıntısı ve nokta düzenlemeleri korunur
 export function tipUygula(eski, tip) {
