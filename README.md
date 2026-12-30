@@ -7,7 +7,7 @@ Ana klasörde yalnız index.html ve belgeler; kod js/, model verisi model/, gör
 
 ## Teknik kararlar
 - three.js 0.170.0, sade HTML + JavaScript, derleme adımı yok, GitHub Pages.
-- Gövde: MakeHuman CC0 verisi (ara3d-data 1.4.0 paketinden), model.bin + model.json; 17 kemik. Lisans: LISANS_CC0.txt.
+- Gövde: erkek ve kadın, MakeHuman CC0 verisi (ara3d-data 1.4.0 paketinden), model.bin + model.json; 17 kemik. Lisans: LISANS_CC0.txt.
 - Karakter kaydı: JSON (ayarlar). Dışa aktarma: GLB.
 
 ## Teslim kuralı
