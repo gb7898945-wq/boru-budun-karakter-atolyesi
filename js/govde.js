@@ -14,24 +14,34 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=5'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=6'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
 const TABAN = dizi(J.taban);
 
 const yukleyici = new THREE.TextureLoader();
-const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=5'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const doku = async ad => { const t = await yukleyici.loadAsync('./doku/' + ad + '?v=6'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const [d1,d2,d3,d4,k1,k2,k3,k4,dGoz,dKas,dKirpik,s1,s2,s3] = await Promise.all(['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg','kadin1.jpg','kadin2.jpg','kadin3.jpg','kadin4.jpg','goz.png','kas.png','kirpik.png','sac1.png','sac2.png','sac3.png'].map(doku));
 
-// Deri + iç giysi (şort ve kadında üst, temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
+// Deri + iç giysi (slip ve kadında bikini üstü, temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
 const ten = new THREE.MeshStandardMaterial({ map: d1, roughness: .62 });
 const ustGiysi = { value: 0 };
 ten.onBeforeCompile = s => {
   s.uniforms.ustGiysi = ustGiysi;
   s.vertexShader = 'attribute vec3 temel; varying vec3 vT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = temel;');
   s.fragmentShader = 'uniform float ustGiysi; varying vec3 vT;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-    if ((vT.y > -1.5 && vT.y < 1.45 && abs(vT.x) < 2.3) || (ustGiysi > .5 && vT.y > 2.45 && vT.y < 4.55 && abs(vT.x) < 1.7)) diffuseColor.rgb = vec3(.045,.028,.016) * (.92 + .08*sin(vT.x*90.)*sin(vT.y*90.));`);
+    float ax = abs(vT.x);
+    // Slip: ortada kasığı kapatır, yanlarda ince şerit
+    bool giysi = vT.y < 1.1 && vT.y > min(.72, -1.5 + 1.25*ax) && ax < 2.3;
+    // Kadın: küçük bikini üstü (iki kap, göğüs altı bandı, ince askı)
+    if (ustGiysi > .5 && ax < 1.75) {
+      bool kap = vT.z > .6 && length(vec2((ax-.76)/.62, (vT.y-3.55)/.55)) < 1.;
+      bool bant = vT.y > 3.0 && vT.y < 3.18;
+      bool aski = vT.y >= 3.9 && vT.y < 5.6 && abs(ax - (.76 + (vT.y-3.9)*.2)) < .07;
+      giysi = giysi || kap || bant || aski;
+    }
+    if (giysi) diffuseColor.rgb = vec3(.045,.028,.016) * (.92 + .08*sin(vT.x*90.)*sin(vT.y*90.));`);
 };
 const kil = (map, ek) => new THREE.MeshStandardMaterial({ map, roughness: .8, side: THREE.DoubleSide, ...ek });
 const yumusak = { transparent: true, depthWrite: false, alphaTest: .03 };
