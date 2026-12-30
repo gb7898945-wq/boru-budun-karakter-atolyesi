@@ -1,15 +1,29 @@
-<!doctype html><html lang="tr"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Börü Budun — Karakter Atölyesi</title>
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Börü Budun Atölyesi</title>
 <style>
-body{margin:0;background:#2b2a27;color:#eee;font:14px system-ui;height:100dvh;display:flex;flex-direction:column}
-#sahne{flex:1;min-height:0;position:relative}canvas{display:block;touch-action:none}
-#fps{position:absolute;left:8px;top:8px}#panel{height:42%;overflow:auto;padding:8px}
-button,select{font:inherit;padding:8px 10px;margin:2px;background:#46433d;color:#eee;border:0;border-radius:6px}
-button.acik{background:#8a6a32}label{display:grid;grid-template-columns:36% 1fr 3em;gap:4px;align-items:center;margin:8px 0}
-input{min-width:0}output{text-align:right;font-variant-numeric:tabular-nums}output.kisik{color:#ffc14d;font-weight:bold}
-#uyari{color:#ffd68a;min-height:1.3em}#kasdurum{color:#9fd0ff}
-@media(orientation:landscape){body{flex-direction:row}#panel{height:auto;width:340px}}
-</style>
-<div id="sahne"><div id="fps">Yükleniyor…</div></div><div id="panel"></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="atolye/js/k3.js?v=43"></script></html>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#121317;color:#eee;font:15px system-ui}
+body{display:flex;flex-direction:column;height:100dvh}
+#sahne{width:100%;flex:1;min-height:0;touch-action:none}
+#durum{padding:4px 10px;font-size:13px;color:#d8b36a}
+#sekmeler{display:flex}#sekmeler button{flex:1;margin:0;border-radius:0}
+#panel{height:36dvh;overflow:auto;padding:8px 12px}
+button{background:#2a2d35;color:#eee;border:0;border-radius:8px;padding:12px;margin:4px;font:inherit}
+button.secili{background:#8a6a2f}
+label{display:flex;flex-wrap:wrap;justify-content:space-between;margin-bottom:6px}
+input[type=range]{width:100%;height:32px;accent-color:#c99a45}
+</style></head><body>
+<canvas id="sahne"></canvas>
+<div id="durum">Yükleniyor… (internet gerekli)</div>
+<nav id="sekmeler"></nav>
+<div id="panel"></div>
+<input id="dosya" type="file" accept=".json" hidden>
+<script>
+const hataYaz = m => document.getElementById('durum').textContent = 'HATA: ' + m;
+addEventListener('error', e => hataYaz(e.message || 'dosya yüklenemedi: ' + (e.target.src || '')), true);
+addEventListener('unhandledrejection', e => hataYaz(e.reason));
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./atolye.js?v=1"></script>
+</body></html>
