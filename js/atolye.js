@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=20';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=20';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=21';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=21';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=20';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=20';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=21';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=21';
+
+import { kasHazirla, kasUygula } from './kas.js?v=21';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -18,7 +20,7 @@ const gunes = new THREE.DirectionalLight(0xffffff, 2); gunes.position.set(1.5,2.
 const arka = new THREE.DirectionalLight(0xbfd0ff, 1.2); arka.position.set(-3,2,-3); sahne.add(arka);
 sahne.add(new THREE.GridHelper(4, 16, 0x555a66, 0x333740));
 
-const POZLAR = [['kolKaldir','Kolu kaldır',-40,130,0],['dirsek','Dirsek bük',0,135,0],['diz','Diz bük',0,120,0],['kalcaB','Bacağı öne al',-30,90,0],['basC','Baş çevir',-60,60,0],['belE','Belden eğil',-20,45,0]];
+const POZLAR = [['kolKaldir','Kolu kaldır',-40,130,0],['dirsek','Dirsek bük',0,135,0],['diz','Diz bük',0,120,0],['kalcaB','Bacağı öne al',-30,90,0],['basC','Baş çevir',-60,60,0],['belE','Belden eğil',-20,45,0],['kasSis','Hareketle kas şişmesi',0,100,50]];
 const ag = agKur(sahne);
 let agGoster = true, secili = null, aktif = null, capi = 30, aynali = true;
 let dokuBekliyor = null;
@@ -34,6 +36,7 @@ function pozUygula() {
     K('uyluk'+s).rotation.x = -r('kalcaB');
   }
   K('bas').rotation.y = r('basC'); K('bel').rotation.x = r('belE');
+  kasUygula(karakter, poz);
   agGuncelle();
 }
 function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster); }
@@ -52,7 +55,7 @@ function kur() {
     karakter.iskelet.dispose();
   }
   karakter = karakterOlustur(ayar);
-  ekipmanEkle(karakter, ekipman); sahne.add(karakter.grup); pozUygula();
+  ekipmanEkle(karakter, ekipman); kasHazirla(karakter); sahne.add(karakter.grup); pozUygula();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
 const bildir = m => { $('#durum').textContent = m; };
