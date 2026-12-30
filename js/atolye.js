@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=14';
+import { TIPLER, tipUygula } from './tipler.js?v=15';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=15';
 import { agKur } from './ag.js?v=11';
 import { ekipmanEkle } from './ekipman.js?v=11';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=14';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=15';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -75,6 +76,7 @@ function panel() {
     dugme(ad, () => { cinsiyetSec(ayar, c); kur(); panel(); });
     $('#panel').lastChild.classList.toggle('secili', ayar.cinsiyet === c);
   });
+  if (sekme === 'Biçim') tipPaneli();
   if (AYARLAR[sekme]) AYARLAR[sekme].filter(a => a[0] !== 'gogusB' || ayar.cinsiyet).forEach(a => surgu(a, ayar, yenile));
   else if (sekme === 'Poz') {
     POZLAR.forEach(a => surgu(a, poz, pozUygula));
@@ -90,6 +92,16 @@ function panel() {
     dugme('Kalite denetimi', () => { const r = denetle(karakter.grup); bildir((r.hata.length ? r.hata.join(', ') : 'Veri hatası yok') + ` · ${r.kose} köşe · ${r.ucgen} üçgen`); });
     dugme('Sıfırla', () => yukle({}));
   }
+}
+// Göktürk hazır tipleri: seçilince beden ayarlanır, elle yapılan nokta düzenlemeleri korunur
+function tipPaneli() {
+  let donem = null;
+  for (const t of TIPLER) {
+    if (t.donem !== donem) { donem = t.donem; const b = document.createElement('p'); b.textContent = donem; $('#panel').append(b); }
+    dugme(t.ad, () => { ayar = tipUygula(ayar, t); secili = aktif = null; kur(); panel(); bildir(t.ad + ' uygulandı'); });
+  }
+  dugme('Ölçüleri sıfırla', () => { for (const [ad,,,,v] of AYARLAR['Biçim']) ayar[ad] = v; kur(); panel(); });
+  const n = document.createElement('p'); n.textContent = 'Hazır tipler tasarım yorumudur; döneme ait beden ölçüsü değildir.'; $('#panel').append(n);
 }
 const AYRINTI = ['Tam', 'Düşük', 'Çok düşük'];
 function agPaneli() {
@@ -137,7 +149,7 @@ tuval.addEventListener('pointerup', e => {
   secili = v; aktif = null; agGuncelle(); panel();
 });
 $('#dosya').onchange = async e => { try { yukle(JSON.parse(await e.target.files[0].text())); bildir('Dosya açıldı'); } catch { bildir('Geçersiz dosya'); } e.target.value = ''; };
-for (const ad of ['Gövde','Kas','Baş','Uzuv','Poz','Ağ','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); agGuncelle(); }; $('#sekmeler').append(b); }
+for (const ad of ['Gövde','Biçim','Kas','Baş','Uzuv','Poz','Ağ','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); agGuncelle(); }; $('#sekmeler').append(b); }
 function boyutla() { const c = cizici.domElement, w = c.clientWidth, h = c.clientHeight; cizici.setSize(w, h, false); kamera.aspect = w/h; kamera.updateProjectionMatrix(); }
 new ResizeObserver(boyutla).observe($('#sahne'));
 await dokuHazirla(ayar);

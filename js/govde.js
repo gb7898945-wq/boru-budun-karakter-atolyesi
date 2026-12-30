@@ -1,10 +1,14 @@
 // Gerçek insan gövdesi: MakeHuman CC0 modeli (model.bin), 17 kemik, deri/göz/kaş/kirpik/saç
 import * as THREE from 'three';
 
+// Ölçü sürgüleri (MakeHuman CC0, bicim.bin): [ayar, etiket, hedef]; 50 = değişiklik yok
+const OLCULER = [['oBoyun','Boyun çevresi','neck-circ'],['oOmuz','Omuz açıklığı','shoulder-dist'],['oOnGogus','Göğüs ön genişliği','frontchest-dist'],['oGogus','Göğüs çevresi','bust-circ'],['oGogusAlti','Göğüs altı (kaburga)','underbust-circ'],['oBel','Bel çevresi','waist-circ'],['oKalca','Kalça çevresi','hips-circ'],['oSirtBoyu','Sırt boyu (ense → bel)','napetowaist-dist'],['oBelKalca','Bel → kalça arası','waisttohip-dist'],['oPazu','Pazu çevresi','upperarm-circ'],['oBilek','El bileği','wrist-circ'],['oUyluk','Uyluk çevresi','thigh-circ'],['oDiz','Diz çevresi','knee-circ'],['oBaldir','Baldır çevresi','calf-circ'],['oAyakBilegi','Ayak bileği','ankle-circ']];
+
 export const AYARLAR = {
   'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',18,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Kas': [['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
+  'Biçim': [['oKarin','Karın çıkıklığı',0,100,50], ...OLCULER.map(([ad,etiket]) => [ad,etiket,0,100,50])],
   'Uzuv': [['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
 export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 1, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
@@ -15,13 +19,15 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=14'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=15'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
 const TABAN = dizi(J.taban);
 // Bölgesel kas şekilleri (MakeHuman, CC0)
 const [K, KBIN] = await Promise.all([al('model/kas.json','json'), al('model/kas.bin','arrayBuffer')]);
+// Ölçü (çevre/uzunluk) ve karın şekilleri (MakeHuman, CC0)
+const [O, OBIN] = await Promise.all([al('model/bicim.json','json'), al('model/bicim.bin','arrayBuffer')]);
 // Performans için hazır düşük çokgenli ağlar (MakeHuman, CC0)
 const [L, LBIN] = await Promise.all([al('model/lod.json','json'), al('model/lod.bin','arrayBuffer')]);
 const lodDizi = ([t,o,n]) => new TUR[t](LBIN, o, n);
@@ -124,8 +130,9 @@ function duzenle(P, duzen) {
 function bicimle(p) {
   const P = new Float32Array(TABAN);
   const ekle = (ad, c) => {
-    const kas = K[ad], h = kas ?? J.hedef[ad]; if (!h || !(c > 0)) return;
-    const oku = ([t,o,n]) => new TUR[t](kas ? KBIN : BIN, o, n);
+    const [h, veri] = K[ad] ? [K[ad], KBIN] : O[ad] ? [O[ad], OBIN] : [J.hedef[ad], BIN];
+    if (!h || !(c > 0)) return;
+    const oku = ([t,o,n]) => new TUR[t](veri, o, n);
     const i = oku(h[0]), d = oku(h[1]), k = h[2]*c;
     for (let n=0;n<i.length;n++) { const v=i[n]*3; P[v]+=d[n*3]*k; P[v+1]+=d[n*3+1]*k; P[v+2]+=d[n*3+2]*k; }
   };
@@ -159,6 +166,9 @@ function bicimle(p) {
   iki('torso/torso-muscle-pectoral', b('kGogus')); iki('torso/torso-muscle-dorsi', b('kSirt'));
   iki('stomach/stomach-tone', b('kKarin')); iki('buttocks/buttocks-volume', b('kKalca'));
   for (const [u, ad] of [['upperarm-shoulder','kOmuz'],['upperarm','kKol'],['lowerarm','kOnKol'],['upperleg','kUyluk'],['lowerleg','kBaldir']]) uzuv(u+'-muscle', b(ad));
+  // Ölçüler ve karın
+  iki('stomach/stomach-pregnant', b('oKarin'));
+  for (const [ad,, hedef] of OLCULER) iki('measure/measure-' + hedef, b(ad));
   // Bel: gövde çevresinde yumuşak daraltma/genişletme (kollar dışarıda kalır)
   const bel = s('bel')*.18;
   for (let v=0; v<13380*3; v+=3) if (Math.abs(P[v]) < 2.3) { const w = Math.exp(-(((P[v+1]-2.1)/1.2)**2)); P[v]*=1+bel*w; P[v+2]*=1+bel*w; }
