@@ -1,6 +1,6 @@
 // Kaydetme, yükleme, dışa aktarma
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=13';
+import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=14';
 
 const KAYIT = 'boru-budun-karakter';
 const paket = (ayar, ekipman) => JSON.stringify({ surum: 1, ayar, ekipman }, null, 1);
