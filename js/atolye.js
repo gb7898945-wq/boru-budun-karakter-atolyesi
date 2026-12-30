@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ } from './tipler.js?v=17';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=17';
+import { TIPLER, tipUygula, GOKTURK_YUZ } from './tipler.js?v=18';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=18';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=17';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=17';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=18';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=18';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
