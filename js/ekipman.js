@@ -5,9 +5,10 @@ export function ekipmanEkle(karakter, ekipman) {
   const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: .6, roughness: .35 });
   const parca = (kem, geo, x,y,z) => { const m = new THREE.Mesh(geo, metal); m.position.set(x,y,z); karakter.kemik(kem).add(m); return m; };
   if (ekipman.kilic) { // kılıç sağ ele sabitlenir (parmak kavraması yok)
-    parca('elSag', new THREE.BoxGeometry(.035,.04,.75), -.03,-.07,.43);
-    parca('elSag', new THREE.BoxGeometry(.16,.03,.03), -.03,-.07,.055);
-    parca('elSag', new THREE.BoxGeometry(.028,.028,.14), -.03,-.07,-.01);
+    const {x,y,z} = karakter.avuc;
+    parca('elSag', new THREE.BoxGeometry(.035,.012,.75), x,y,z+.44);
+    parca('elSag', new THREE.BoxGeometry(.16,.03,.03), x,y,z+.065);
+    parca('elSag', new THREE.BoxGeometry(.028,.028,.14), x,y,z);
   }
-  if (ekipman.kalkan) parca('onKolSol', new THREE.CylinderGeometry(.24,.24,.03,28), .11,-.14,0).rotation.z = Math.PI/2 + .41;
+  if (ekipman.kalkan) { const {x,y,z} = karakter.onKol; parca('onKolSol', new THREE.CylinderGeometry(.24,.24,.03,32), x+.07,y,z).rotation.z = Math.PI/2 + .75; }
 }

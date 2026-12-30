@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AYARLAR, varsayilan, karakterOlustur, denetle } from './govde.js?v=2';
-import { ekipmanEkle } from './ekipman.js?v=2';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=2';
+import { AYARLAR, varsayilan, karakterOlustur, denetle } from './govde.js?v=4';
+import { ekipmanEkle } from './ekipman.js?v=4';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=4';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -11,12 +11,12 @@ const sahne = new THREE.Scene(); sahne.background = new THREE.Color(0x1b1d22);
 const kamera = new THREE.PerspectiveCamera(35, 1, .05, 50); kamera.position.set(0, 1.1, 4.2);
 const kontrol = new OrbitControls(kamera, cizici.domElement);
 kontrol.target.set(0, .95, 0); kontrol.minDistance = .4; kontrol.maxDistance = 7;
-sahne.add(new THREE.HemisphereLight(0xffffff, 0x445066, 2));
-const gunes = new THREE.DirectionalLight(0xffffff, 1.6); gunes.position.set(2,3,4); sahne.add(gunes);
+sahne.add(new THREE.HemisphereLight(0xfff4e6, 0x4a4038, 1.5));
+const gunes = new THREE.DirectionalLight(0xffffff, 2); gunes.position.set(1.5,2.5,3); sahne.add(gunes);
+const arka = new THREE.DirectionalLight(0xbfd0ff, 1.2); arka.position.set(-3,2,-3); sahne.add(arka);
 sahne.add(new THREE.GridHelper(4, 16, 0x555a66, 0x333740));
-const ten = new THREE.MeshStandardMaterial({ color: 0xc68e6e, roughness: .75 });
 
-const POZLAR = [['kolKaldir','Kolu kaldır',-20,90,0],['dirsek','Dirsek bük',0,135,0],['diz','Diz bük',0,120,0],['kalcaB','Bacağı öne al',-30,90,0],['basC','Baş çevir',-60,60,0],['belE','Belden eğil',-20,45,0]];
+const POZLAR = [['kolKaldir','Kolu kaldır',-40,130,0],['dirsek','Dirsek bük',0,135,0],['diz','Diz bük',0,120,0],['kalcaB','Bacağı öne al',-30,90,0],['basC','Baş çevir',-60,60,0],['belE','Belden eğil',-20,45,0]];
 let ayar = varsayilan(), poz = Object.fromEntries(POZLAR.map(a => [a[0], a[4]]));
 let ekipman = { kilic: false, kalkan: false }, karakter, sekme = 'Gövde', bekliyor = false;
 
@@ -36,7 +36,7 @@ function kur() {
     karakter.grup.traverse(m => m.geometry?.dispose());
     karakter.iskelet.dispose();
   }
-  karakter = karakterOlustur(ayar, ten);
+  karakter = karakterOlustur(ayar);
   ekipmanEkle(karakter, ekipman); pozUygula(); sahne.add(karakter.grup);
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
@@ -76,4 +76,6 @@ for (const ad of ['Gövde','Baş','Uzuv','Poz','Dosya']) { const b = document.cr
 function boyutla() { const c = cizici.domElement, w = c.clientWidth, h = c.clientHeight; cizici.setSize(w, h, false); kamera.aspect = w/h; kamera.updateProjectionMatrix(); }
 new ResizeObserver(boyutla).observe($('#sahne'));
 kur(); panel(); bildir('Hazır');
+$('#yakin').onclick = () => { const b = new THREE.Vector3(); karakter.kemik('bas').getWorldPosition(b); b.y += .07; kontrol.target.copy(b); kamera.position.set(b.x+.25, b.y, b.z+.85); };
+$('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(0, 1.1, 4.2); };
 cizici.setAnimationLoop(() => { kontrol.update(); cizici.render(sahne, kamera); });
