@@ -27,6 +27,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 21. Vücut oranları: Oran sekmesi (eski Uzuv) + 9 yeni MakeHuman CC0 sürgüsü, atlı savaşçı oranı — **onay bekliyor**
 - [ ] 22. Kas büyüklüğü: mevcut Kas sekmesine ana sürgü ve atlı okçu kası düğmesi — **onay bekliyor**
 - [ ] 23. Anatomik kas şekillenmesi: dirsek, kol, kalça ve diz hareketiyle pazu, ön kol, omuz, uyluk, baldır şişmesi (Poz sekmesi) — **onay bekliyor**
+- [ ] 24. Üçgen yoğunluğu sürgüsü (Ağ sekmesi, her şey) ve 0,1–75 yaş sürgüsü (çocuk hep giyinik, silahsız; 1 yaş altı oturur) — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
