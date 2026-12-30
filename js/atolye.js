@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=7';
-import { ekipmanEkle } from './ekipman.js?v=7';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=7';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle } from './govde.js?v=8';
+import { ekipmanEkle } from './ekipman.js?v=8';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=8';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
