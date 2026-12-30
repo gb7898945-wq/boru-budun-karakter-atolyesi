@@ -1,0 +1,151 @@
+// Gerçek insan gövdesi: MakeHuman CC0 modeli (model.bin), 17 kemik, deri/göz/kaş/kirpik/saç
+import * as THREE from 'three';
+
+export const AYARLAR = {
+  'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',18,75,28],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
+  'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
+  'Uzuv': [['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
+};
+export const varsayilan = () => Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]]));
+
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=3'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const [J, BIN] = await Promise.all([al('model.json','json'), al('model.bin','arrayBuffer')]);
+const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
+const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
+const TABAN = dizi(J.taban);
+
+const yukleyici = new THREE.TextureLoader();
+const doku = async ad => { const t = await yukleyici.loadAsync('./' + ad + '?v=3'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const [d1,d2,d3,d4,dGoz,dKas,dKirpik,s1,s2,s3] = await Promise.all(['deri1.jpg','deri2.jpg','deri3.jpg','deri4.jpg','goz.png','kas.png','kirpik.png','sac1.png','sac2.png','sac3.png'].map(doku));
+
+// Deri + iç giysi (şort temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
+const ten = new THREE.MeshStandardMaterial({ map: d1, roughness: .62 });
+ten.onBeforeCompile = s => {
+  s.vertexShader = 'attribute vec3 temel; varying vec3 vT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = temel;');
+  s.fragmentShader = 'varying vec3 vT;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    if (vT.y > -1.5 && vT.y < 1.45 && abs(vT.x) < 2.3) diffuseColor.rgb = vec3(.045,.028,.016) * (.92 + .08*sin(vT.x*90.)*sin(vT.y*90.));`);
+};
+const kil = (map, ek) => new THREE.MeshStandardMaterial({ map, roughness: .8, side: THREE.DoubleSide, ...ek });
+const yumusak = { transparent: true, depthWrite: false, alphaTest: .03 };
+const MALZEME = {
+  goz: new THREE.MeshStandardMaterial({ map: dGoz, roughness: .12, alphaTest: .5 }),
+  kas: kil(dKas, yumusak), kirpik: kil(dKirpik, yumusak),
+  sac1: kil(s1, { alphaTest: .25, alphaToCoverage: true }), sac2: kil(s2, { alphaTest: .25, alphaToCoverage: true }), sac3: kil(s3, { alphaTest: .25, alphaToCoverage: true })
+};
+
+// Sürgülere göre biçim hedeflerini uygular
+function bicimle(p) {
+  const P = new Float32Array(TABAN);
+  const ekle = (ad, c) => {
+    const h = J.hedef[ad]; if (!h || !(c > 0)) return;
+    const i = dizi(h[0]), d = dizi(h[1]), k = h[2]*c;
+    for (let n=0;n<i.length;n++) { const v=i[n]*3; P[v]+=d[n*3]*k; P[v+1]+=d[n*3+1]*k; P[v+2]+=d[n*3+2]*k; }
+  };
+  const uc = x => ({ min: Math.max(0,.5-x)*2, average: 1-Math.abs(x-.5)*2, max: Math.max(0,x-.5)*2 });
+  const kasA = uc(p.kas/100), kiloA = uc(p.kilo < 35 ? p.kilo/70 : .5 + (p.kilo-35)/130);
+  const asya = p.koken/100, yasli = THREE.MathUtils.clamp((p.yas-25)/50, 0, 1);
+  for (const [y,yw] of [['young',1-yasli],['old',yasli*.8]]) {
+    ekle(`macrodetails/caucasian-male-${y}`, (1-asya)*yw); ekle(`macrodetails/asian-male-${y}`, asya*yw);
+    for (const m in kasA) for (const k in kiloA) ekle(`macrodetails/universal-male-${y}-${m}muscle-${k}weight`, yw*kasA[m]*kiloA[k]);
+  }
+  const lim = Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a]));
+  const s = ad => { const [,,min,max] = lim[ad]; return p[ad] >= 100 ? (p[ad]-100)/(max-100) : (p[ad]-100)/(100-min); };
+  const iki = (ad, c) => ekle(ad + (c > 0 ? '-incr' : '-decr'), Math.abs(c));
+  const uzuv = (ad, c) => { for (const y of ['l','r']) iki(`armslegs/${y}-${ad}`, c); };
+  for (const e of ['horiz','vert','depth']) { iki('head/head-scale-'+e, s('bas')*.7); iki('nose/nose-scale-'+e, s('burun')*.8); }
+  iki('head/head-scale-horiz', s('yuz')*.8); iki('chin/chin-width', s('cene'));
+  iki('neck/neck-scale-horiz', s('boyun')); iki('neck/neck-scale-depth', s('boyun'));
+  iki('torso/torso-scale-horiz', s('omuz')*.6); iki('torso/torso-vshape', s('omuz')*.6); iki('torso/torso-scale-vert', s('govde'));
+  iki('stomach/stomach-tone', -s('bel')); iki('hip/hip-scale-horiz', s('kalca'));
+  iki('armslegs/upperlegs-height', s('bacak')); iki('armslegs/lowerlegs-height', s('bacak'));
+  for (const u of ['upperarm','lowerarm']) { uzuv(u+'-scale-vert', s('kol')); uzuv(u+'-scale-horiz', s('kolk')); uzuv(u+'-scale-depth', s('kolk')); }
+  for (const u of ['upperleg','lowerleg']) { uzuv(u+'-scale-horiz', s('bacakk')); uzuv(u+'-scale-depth', s('bacakk')); }
+  uzuv('hand-scale', s('el')); uzuv('foot-scale', s('ayak'));
+  // Bel: gövde çevresinde yumuşak daraltma/genişletme (kollar dışarıda kalır)
+  const bel = s('bel')*.18;
+  for (let v=0; v<13380*3; v+=3) if (Math.abs(P[v]) < 2.3) { const w = Math.exp(-(((P[v+1]-2.1)/1.2)**2)); P[v]*=1+bel*w; P[v+2]*=1+bel*w; }
+  return P;
+}
+
+export function karakterOlustur(p) {
+  const P = bicimle(p), G = J.govde;
+  const gvi = dizi(G.vi), gix = dizi(G.ix);
+  let alt = Infinity, ust = -Infinity;
+  for (const v of gvi) { alt = Math.min(alt, P[v*3+1]); ust = Math.max(ust, P[v*3+1]); }
+  const olcek = p.boy/100/(ust-alt);
+  const nokta = (x,y,z) => new THREE.Vector3(x*olcek, (y-alt)*olcek, z*olcek);
+  const eklem = ad => { const L = J.eklem[ad], t=[0,0,0]; for (const v of L) for (let e=0;e<3;e++) t[e]+=P[v*3+e]/L.length; return nokta(...t); };
+
+  const grup = new THREE.Group(), kemikler = [], idx = {}, dunya = {};
+  for (const ad of J.kemikler) {
+    const yan = ad.slice(-3), kok = ad.slice(0,-3);
+    const ana = { bel:'kalca', gogus:'bel', boyun:'gogus', bas:'boyun' }[ad]
+      ?? { ustKol:'gogus', onKol:'ustKol'+yan, el:'onKol'+yan, uyluk:'kalca', baldir:'uyluk'+yan, ayak:'baldir'+yan }[kok];
+    const b = new THREE.Bone(); b.name = ad; dunya[ad] = eklem(ad); b.position.copy(dunya[ad]);
+    if (ana) { b.position.sub(dunya[ana]); kemikler[idx[ana]].add(b); }
+    idx[ad] = kemikler.length; kemikler.push(b);
+  }
+  grup.add(kemikler[0]); grup.updateMatrixWorld(true);
+  const iskelet = new THREE.Skeleton(kemikler);
+
+  const ekle = (ad, veri, konum, malzeme, normal) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(konum,3));
+    g.setAttribute('uv', new THREE.BufferAttribute(dizi(veri.uv),2));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(dizi(veri.si),4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(dizi(veri.sw),4));
+    g.setIndex(new THREE.BufferAttribute(dizi(veri.ix).slice(),1));
+    if (normal) g.setAttribute('normal', new THREE.BufferAttribute(normal,3)); else g.computeVertexNormals();
+    const m = new THREE.SkinnedMesh(g, malzeme); m.name = ad; m.frustumCulled = false;
+    grup.add(m); m.bind(iskelet, m.matrixWorld); return m;
+  };
+
+  // Gövde: normaller ortak köşelerden (dikiş izi olmaz)
+  const N = new Float32Array(P.length), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i=0;i<gix.length;i+=3) {
+    const k = [gvi[gix[i]]*3, gvi[gix[i+1]]*3, gvi[gix[i+2]]*3];
+    a.fromArray(P,k[0]); b.fromArray(P,k[1]).sub(a); c.fromArray(P,k[2]).sub(a); b.cross(c);
+    for (const v of k) { N[v]+=b.x; N[v+1]+=b.y; N[v+2]+=b.z; }
+  }
+  const konum = new Float32Array(gvi.length*3), normal = new Float32Array(gvi.length*3), temel = new Float32Array(gvi.length*3);
+  gvi.forEach((v,i) => {
+    nokta(P[v*3],P[v*3+1],P[v*3+2]).toArray(konum,i*3);
+    a.fromArray(N,v*3).normalize().toArray(normal,i*3);
+    temel.set(TABAN.subarray(v*3,v*3+3), i*3);
+  });
+  ten.map = p.koken > 60 ? d4 : p.yas > 55 ? d3 : p.yas > 38 ? d2 : d1;
+  ekle('govde', G, konum, ten, normal).geometry.setAttribute('temel', new THREE.BufferAttribute(temel,3));
+
+  // Göz, kaş, kirpik, saç: gövde köşelerine oturtulur
+  for (const ad of ['goz','kas','kirpik', ...(p.sac >= 1 ? ['sac'+Math.round(p.sac)] : [])]) {
+    const q = J.parca[ad], r = dizi(q.refs), w = dizi(q.w), off = dizi(q.off), vi = dizi(q.vi);
+    const sk = q.olcek.map(([v1,v2,payda],e) => Math.abs(P[v1*3+e]-P[v2*3+e])/payda);
+    const k = new Float32Array(vi.length*3), t = [0,0,0];
+    vi.forEach((v,i) => {
+      for (let e=0;e<3;e++) t[e] = P[r[v*3]*3+e]*w[v*3] + P[r[v*3+1]*3+e]*w[v*3+1] + P[r[v*3+2]*3+e]*w[v*3+2] + sk[e]*off[v*3+e];
+      nokta(...t).toArray(k,i*3);
+    });
+    ekle(ad, q, k, MALZEME[ad]);
+  }
+
+  // Ekipman için avuç ve ön kol ortası (kemiğe göre)
+  const fark = (x,y,o) => eklem(y).sub(dunya[x]).multiplyScalar(o);
+  const avuc = fark('elSag','elSag',0).add(dunya.elSag.clone().sub(dunya.onKolSag).normalize().multiplyScalar(.075));
+  const onKol = fark('onKolSol','elSol',.55);
+  return { grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol };
+}
+
+export function denetle(grup) {
+  const hata = []; let ucgen = 0, kose = 0;
+  grup.traverse(m => {
+    if (!m.isSkinnedMesh) return;
+    const g = m.geometry, p = g.attributes.position, w = g.attributes.skinWeight, i = g.attributes.skinIndex;
+    kose += p.count; ucgen += g.index.count/3;
+    for (let k=0;k<p.count;k++) {
+      if (![p.getX(k),p.getY(k),p.getZ(k)].every(Number.isFinite)) { hata.push(m.name+': bozuk köşe'); break; }
+      if (Math.abs(w.getX(k)+w.getY(k)+w.getZ(k)+w.getW(k)-1) > 1e-3) { hata.push(m.name+': ağırlık toplamı ≠ 1'); break; }
+      if (i.getX(k) >= m.skeleton.bones.length || i.getY(k) >= m.skeleton.bones.length) { hata.push(m.name+': geçersiz kemik'); break; }
+    }
+  });
+  return { hata, kose, ucgen };
+}

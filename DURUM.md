@@ -13,3 +13,10 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 7. Animasyon: anahtar poz, zaman çizelgesi, GLB'ye animasyon
 - [ ] 8. Deformasyon testleri (hacim, esneme, iç içe geçme)
 - [ ] 9. Deri dokusu, kıyafet; çevrimdışı kullanım
+- [ ] 10. Gerçekçi insan modeli (CC0 gövde, deri, göz, kaş, kirpik, saç) — **onay bekliyor**
+
+## Teslim kuralı
+Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
+- Yükleme (ana klasör): https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi/upload/main
+- Depo ana sayfası: https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi
+- Atölye: https://gb7898945-wq.github.io/boru-budun-karakter-atolyesi/

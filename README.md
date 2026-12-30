@@ -2,17 +2,16 @@
 
 Bağımsız yeni proje. 0 TL, yalnız Android telefon.
 
-## Telefonda yayınlama
-1. Dosyaları indir.
-2. Chrome'da github.com → New repository → ad: `boru-budun-atolye` → **Public** → Create.
-3. "uploading an existing file" (veya Add file → Upload files) → 5 dosyayı birlikte seç → Commit changes. Alt klasör yok.
-4. Settings → Pages → Source: Deploy from a branch → `main`, `/ (root)` → Save.
-5. Birkaç dakika sonra: `https://KULLANICIADI.github.io/boru-budun-atolye/`
+## Dosyalar
+Hepsi ana klasörde durur. İnternet gerekir (three.js 0.170.0, jsDelivr).
 
-İnternet gerekir (three.js 0.170.0, jsDelivr'den yüklenir).
-Güncellemede eski sürüm görünürse adresin sonuna `?x=2` ekle.
-
-## Ana teknik kararlar (onaysız değişmez)
+## Teknik kararlar
 - three.js 0.170.0, sade HTML + JavaScript, derleme adımı yok, GitHub Pages.
-- Karakter kodla üretilir: tek iskelet (17 kemik), skinli parçalar.
+- Gövde: MakeHuman CC0 verisi (ara3d-data 1.4.0 paketinden), model.bin + model.json; 17 kemik. Lisans: LISANS_CC0.txt.
 - Karakter kaydı: JSON (ayarlar). Dışa aktarma: GLB.
+
+## Teslim kuralı
+Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
+- Yükleme (ana klasör): https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi/upload/main
+- Depo ana sayfası: https://github.com/gb7898945-wq/boru-budun-karakter-atolyesi
+- Atölye: https://gb7898945-wq.github.io/boru-budun-karakter-atolyesi/
