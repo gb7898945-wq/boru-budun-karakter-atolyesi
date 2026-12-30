@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN } from './tipler.js?v=19';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=19';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=20';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=20';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=19';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=19';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=20';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=20';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -80,6 +80,10 @@ function panel() {
   if (sekme === 'Oran') {
     dugme('Atlı savaşçı oranı', () => { Object.assign(ayar, ATLI_ORAN); kur(); panel(); bildir('Atlı savaşçı oranı uygulandı (tasarım yorumu)'); });
     dugme('Oranları sıfırla', () => { for (const [ad,,,,v] of AYARLAR['Oran']) ayar[ad] = v; kur(); panel(); });
+  }
+  if (sekme === 'Kas') {
+    dugme('Atlı okçu kası', () => { Object.assign(ayar, OKCU_KASI); kur(); panel(); bildir('Atlı okçu kası uygulandı (tasarım yorumu)'); });
+    dugme('Kasları sıfırla', () => { for (const [ad,,,,v] of AYARLAR['Kas']) ayar[ad] = v; kur(); panel(); });
   }
   if (sekme === 'Yüz') {
     dugme('Göktürk yüzü', () => { Object.assign(ayar, GOKTURK_YUZ); kur(); panel(); bildir('Göktürk yüzü uygulandı (tasarım yorumu)'); });

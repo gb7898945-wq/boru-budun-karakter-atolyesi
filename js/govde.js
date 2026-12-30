@@ -14,7 +14,7 @@ export const AYARLAR = {
   'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',18,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Yüz': YUZ.map(([ad,etiket]) => [ad,etiket,0,100,50]),
-  'Kas': [['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
+  'Kas': [['kTum','Tüm kaslar',0,100,50],['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
   'Biçim': [['oKarin','Karın çıkıklığı',0,100,50], ...OLCULER.map(([ad,etiket]) => [ad,etiket,0,100,50])],
   'Oran': [['pTip','Oran tipi (sıra dışı ↔ ideal)',0,100,50], ...ORANLAR.map(([ad,etiket]) => [ad,etiket,0,100,50]), ['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
@@ -26,7 +26,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=19'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=20'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -172,9 +172,10 @@ function bicimle(p) {
   uzuv('hand-scale', s('el')); uzuv('foot-scale', s('ayak'));
   // Bölgesel kaslar: 50 = değişiklik yok
   const b = ad => (p[ad]-50)/50;
-  iki('torso/torso-muscle-pectoral', b('kGogus')); iki('torso/torso-muscle-dorsi', b('kSirt'));
-  iki('stomach/stomach-tone', b('kKarin')); iki('buttocks/buttocks-volume', b('kKalca'));
-  for (const [u, ad] of [['upperarm-shoulder','kOmuz'],['upperarm','kKol'],['lowerarm','kOnKol'],['upperleg','kUyluk'],['lowerleg','kBaldir']]) uzuv(u+'-muscle', b(ad));
+  const kb = ad => Math.max(-1, Math.min(1, b(ad) + b('kTum'))); // ana sürgü + tek kas
+  iki('torso/torso-muscle-pectoral', kb('kGogus')); iki('torso/torso-muscle-dorsi', kb('kSirt'));
+  iki('stomach/stomach-tone', kb('kKarin')); iki('buttocks/buttocks-volume', kb('kKalca'));
+  for (const [u, ad] of [['upperarm-shoulder','kOmuz'],['upperarm','kKol'],['lowerarm','kOnKol'],['upperleg','kUyluk'],['lowerleg','kBaldir']]) uzuv(u+'-muscle', kb(ad));
   // Ölçüler ve karın
   iki('stomach/stomach-pregnant', b('oKarin'));
   for (const [ad,, hedef] of OLCULER) iki('measure/measure-' + hedef, b(ad));
