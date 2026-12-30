@@ -18,8 +18,9 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 12. Ağ (topoloji) görünümü ve noktadan itme/çekme — **onay bekliyor**
 - [ ] 13. Performans için düşük çokgenli ağ seçeneği (Ağ sekmesi) — **onay bekliyor**
 - [ ] 14. Doku belleği: gerektikçe yükleme ve küçültme — **onay bekliyor**
-- [ ] 15. Düşük çokgenli ağ açılışta varsayılan — **onay bekliyor**
-- [ ] 16. Göz ağı sadeleştirme (meshoptimizer, 2.040 → 816 üçgen) — **onay bekliyor**
+- [x] 15. Düşük çokgenli ağ açılışta varsayılan
+- [x] 16. Göz ağı sadeleştirme (meshoptimizer, 2.040 → 816 üçgen)
+- [ ] 17. Anatomi: dokuz bölgesel kas sürgüsü (Kas sekmesi) — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
