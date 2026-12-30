@@ -4,9 +4,13 @@ import * as THREE from 'three';
 // Ölçü sürgüleri (MakeHuman CC0, bicim.bin): [ayar, etiket, hedef]; 50 = değişiklik yok
 const OLCULER = [['oBoyun','Boyun çevresi','neck-circ'],['oOmuz','Omuz açıklığı','shoulder-dist'],['oOnGogus','Göğüs ön genişliği','frontchest-dist'],['oGogus','Göğüs çevresi','bust-circ'],['oGogusAlti','Göğüs altı (kaburga)','underbust-circ'],['oBel','Bel çevresi','waist-circ'],['oKalca','Kalça çevresi','hips-circ'],['oSirtBoyu','Sırt boyu (ense → bel)','napetowaist-dist'],['oBelKalca','Bel → kalça arası','waisttohip-dist'],['oPazu','Pazu çevresi','upperarm-circ'],['oBilek','El bileği','wrist-circ'],['oUyluk','Uyluk çevresi','thigh-circ'],['oDiz','Diz çevresi','knee-circ'],['oBaldir','Baldır çevresi','calf-circ'],['oAyakBilegi','Ayak bileği','ankle-circ']];
 
+// Yüz biçim hedefleri (MakeHuman CC0, yuz.bin): [ayar, etiket, hedef, eksi ucu, artı ucu]; 50 = değişiklik yok
+const YUZ = [['yGozBoy','Göz boyutu','eyes/eye-scale','decr','incr'],['yGozAcik','Göz açıklığı','eyes/eye-height2','decr','incr'],['yGozAra','Gözler arası','eyes/eye-trans','in','out'],['yGozUc','Göz dış ucu (aşağı ↔ yukarı)','eyes/eye-corner2','down','up'],['yPinar','Göz pınarı kıvrımı','eyes/eye-epicanthus','out','in'],['yKapak','Göz kapağı kıvrımı','eyes/eye-eyefold','concave','convex'],['yKasAci','Kaş eğimi','eyebrows/eyebrows-angle','down','up'],['yKasYuk','Kaş yüksekliği','eyebrows/eyebrows-trans','down','up'],['yElmacik','Elmacık kemiği','cheek/cheek-bones','decr','incr'],['yYanak','Yanak dolgunluğu','cheek/cheek-volume','decr','incr'],['yKemer','Burun kemeri','nose/nose-hump','decr','incr'],['yBurunUc','Burun ucu (aşağı ↔ yukarı)','nose/nose-point','down','up'],['yBurunKanat','Burun kanadı genişliği','nose/nose-flaring','decr','incr'],['yBurunSirt','Burun sırtı genişliği','nose/nose-width1','decr','incr'],['yAgizGen','Ağız genişliği','mouth/mouth-scale-horiz','decr','incr'],['yUstDudak','Üst dudak dolgunluğu','mouth/mouth-upperlip-volume','decr','incr'],['yAltDudak','Alt dudak dolgunluğu','mouth/mouth-lowerlip-volume','decr','incr'],['yAgizKose','Ağız köşeleri (aşağı ↔ yukarı)','mouth/mouth-angles','down','up'],['yCeneBoy','Çene yüksekliği','chin/chin-height','decr','incr'],['yCeneOn','Çene çıkıklığı','chin/chin-prominent','decr','incr'],['yCeneKemik','Çene kemiği','chin/chin-bones','decr','incr'],['yAlin','Alın yüksekliği','forehead/forehead-scale-vert','decr','incr'],['yKulak','Kulak boyutu','ears/ear-scale','decr','incr']];
+
 export const AYARLAR = {
   'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',18,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
+  'Yüz': YUZ.map(([ad,etiket]) => [ad,etiket,0,100,50]),
   'Kas': [['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
   'Biçim': [['oKarin','Karın çıkıklığı',0,100,50], ...OLCULER.map(([ad,etiket]) => [ad,etiket,0,100,50])],
   'Uzuv': [['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
@@ -19,7 +23,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=15'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=16'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -28,6 +32,8 @@ const TABAN = dizi(J.taban);
 const [K, KBIN] = await Promise.all([al('model/kas.json','json'), al('model/kas.bin','arrayBuffer')]);
 // Ölçü (çevre/uzunluk) ve karın şekilleri (MakeHuman, CC0)
 const [O, OBIN] = await Promise.all([al('model/bicim.json','json'), al('model/bicim.bin','arrayBuffer')]);
+// Yüz şekilleri (MakeHuman, CC0)
+const [Y, YBIN] = await Promise.all([al('model/yuz.json','json'), al('model/yuz.bin','arrayBuffer')]);
 // Performans için hazır düşük çokgenli ağlar (MakeHuman, CC0)
 const [L, LBIN] = await Promise.all([al('model/lod.json','json'), al('model/lod.bin','arrayBuffer')]);
 const lodDizi = ([t,o,n]) => new TUR[t](LBIN, o, n);
@@ -130,7 +136,7 @@ function duzenle(P, duzen) {
 function bicimle(p) {
   const P = new Float32Array(TABAN);
   const ekle = (ad, c) => {
-    const [h, veri] = K[ad] ? [K[ad], KBIN] : O[ad] ? [O[ad], OBIN] : [J.hedef[ad], BIN];
+    const [h, veri] = K[ad] ? [K[ad], KBIN] : O[ad] ? [O[ad], OBIN] : Y[ad] ? [Y[ad], YBIN] : [J.hedef[ad], BIN];
     if (!h || !(c > 0)) return;
     const oku = ([t,o,n]) => new TUR[t](veri, o, n);
     const i = oku(h[0]), d = oku(h[1]), k = h[2]*c;
@@ -169,6 +175,8 @@ function bicimle(p) {
   // Ölçüler ve karın
   iki('stomach/stomach-pregnant', b('oKarin'));
   for (const [ad,, hedef] of OLCULER) iki('measure/measure-' + hedef, b(ad));
+  // Yüz
+  for (const [ad,, hedef, eksi, arti] of YUZ) ekle(`yuz/${hedef}-${b(ad) > 0 ? arti : eksi}`, Math.abs(b(ad)));
   // Bel: gövde çevresinde yumuşak daraltma/genişletme (kollar dışarıda kalır)
   const bel = s('bel')*.18;
   for (let v=0; v<13380*3; v+=3) if (Math.abs(P[v]) < 2.3) { const w = Math.exp(-(((P[v+1]-2.1)/1.2)**2)); P[v]*=1+bel*w; P[v+2]*=1+bel*w; }
