@@ -21,6 +21,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [x] 15. Düşük çokgenli ağ açılışta varsayılan
 - [x] 16. Göz ağı sadeleştirme (meshoptimizer, 2.040 → 816 üçgen)
 - [ ] 17. Anatomi: dokuz bölgesel kas sürgüsü (Kas sekmesi) — **onay bekliyor**
+- [ ] 18. Vücut biçimi: ölçü hedefleri (Biçim sekmesi) ve Göktürk hazır tipleri — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.

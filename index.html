@@ -7,7 +7,7 @@
 body{display:flex;flex-direction:column;height:100dvh}
 #sahne{width:100%;flex:1;min-height:0;touch-action:none}
 #durum{padding:4px 10px;font-size:13px;color:#d8b36a}
-#sekmeler{display:flex}#sekmeler button{flex:1;margin:0;border-radius:0}
+#sekmeler{display:flex}#sekmeler button{flex:1 1 auto;min-width:0;margin:0;padding:12px 2px;border-radius:0;font-size:14px}
 #panel{height:36dvh;overflow:auto;padding:8px 12px}
 button{background:#2a2d35;color:#eee;border:0;border-radius:8px;padding:12px;margin:4px;font:inherit}
 button.secili{background:#8a6a2f}
@@ -26,5 +26,5 @@ addEventListener('error', e => hataYaz(e.message || 'dosya yüklenemedi: ' + (e.
 addEventListener('unhandledrejection', e => hataYaz(e.reason));
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./js/atolye.js?v=14"></script>
+<script type="module" src="./js/atolye.js?v=15"></script>
 </body></html>
