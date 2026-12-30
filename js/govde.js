@@ -23,7 +23,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=16'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=17'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -276,7 +276,17 @@ export function karakterOlustur(p) {
   const fark = (x,y,o) => eklem(y).sub(dunya[x]).multiplyScalar(o);
   const avuc = fark('elSag','elSag',0).add(dunya.elSag.clone().sub(dunya.onKolSag).normalize().multiplyScalar(.075));
   const onKol = fark('onKolSol','elSol',.55);
-  return { grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
+  // Donanımın oturacağı ölçüler (miğfer: baş, kemer: bel)
+  const s = p.boy/175, tepe = p.boy/100, V = [...new Set(gvi)].map(v => nokta(P[v*3],P[v*3+1],P[v*3+2]));
+  const basY = tepe - .058*s, B = V.filter(v => v.y > basY - .006 && Math.abs(v.x) < .14);
+  const uc = (e, f) => f(...B.map(v => v[e]));
+  const bas = { y: basY, tepe, rx: (uc('x',Math.max)-uc('x',Math.min))/2, rz: (uc('z',Math.max)-uc('z',Math.min))/2, z: (uc('z',Math.max)+uc('z',Math.min))/2 };
+  const belY = eklem('bel').y - .02*s, W = V.filter(v => Math.abs(v.y-belY) < .025 && Math.abs(v.x) < 2.3*olcek);
+  const belZ = (Math.max(...W.map(v => v.z)) + Math.min(...W.map(v => v.z)))/2;
+  const yari = new Array(48).fill(0);
+  for (const v of W) { const i = (Math.round(Math.atan2(v.x, v.z-belZ)/(Math.PI*2)*48)+48)%48; yari[i] = Math.max(yari[i], Math.hypot(v.x, v.z-belZ)); }
+  const dolu = yari.map((u,i) => { for (let k=0;k<24;k++) { const a = Math.max(yari[(i+k)%48], yari[(i-k+48)%48]); if (a) return Math.max(u,a); } return .15; });
+  return { olcu: { s, bas, bel: { y: belY, z: belZ, yari: dolu } }, grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
 }
 
 export function denetle(grup) {

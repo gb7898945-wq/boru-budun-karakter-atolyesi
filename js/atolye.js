@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ } from './tipler.js?v=16';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=16';
+import { TIPLER, tipUygula, GOKTURK_YUZ } from './tipler.js?v=17';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=17';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle } from './ekipman.js?v=11';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=16';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=17';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=17';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -23,7 +23,7 @@ const ag = agKur(sahne);
 let agGoster = true, secili = null, aktif = null, capi = 30, aynali = true;
 let dokuBekliyor = null;
 let ayar = varsayilan(), poz = Object.fromEntries(POZLAR.map(a => [a[0], a[4]]));
-let ekipman = { kilic: false, kalkan: false }, karakter, sekme = 'Gövde', bekliyor = false;
+let ekipman = { tohum: 1 }, karakter, sekme = 'Gövde', bekliyor = false;
 
 function pozUygula() {
   const r = k => THREE.MathUtils.degToRad(poz[k]), K = karakter.kemik;
@@ -84,8 +84,13 @@ function panel() {
   if (AYARLAR[sekme]) AYARLAR[sekme].filter(a => a[0] !== 'gogusB' || ayar.cinsiyet).forEach(a => surgu(a, ayar, yenile));
   else if (sekme === 'Poz') {
     POZLAR.forEach(a => surgu(a, poz, pozUygula));
-    dugme('Kılıç aç/kapat', () => { ekipman.kilic = !ekipman.kilic; kur(); });
-    dugme('Kalkan aç/kapat', () => { ekipman.kalkan = !ekipman.kalkan; kur(); });
+    const baslik = document.createElement('p'); baslik.textContent = 'Göktürk donanımı (kodla üretilir)'; $('#panel').append(baslik);
+    for (const [ad, etiket] of PARCALAR) {
+      dugme(etiket, () => { ekipman[ad] = !ekipman[ad]; kur(); panel(); });
+      $('#panel').lastChild.classList.toggle('secili', !!ekipman[ad]);
+    }
+    dugme('Tümünü kuşan', () => { for (const [ad] of PARCALAR) ekipman[ad] = true; kur(); panel(); });
+    dugme('Yeni desen üret', () => { ekipman.tohum = 1 + Math.floor(Math.random()*999999); kur(); bildir('Desen no: ' + ekipman.tohum); });
   } else if (sekme === 'Ağ') agPaneli();
   else {
     dugme('Telefona kaydet', () => { try { kaydet(ayar, ekipman); bildir('Kaydedildi'); } catch { bildir('Kaydedilemedi'); } });
