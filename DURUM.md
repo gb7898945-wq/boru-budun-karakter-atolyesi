@@ -42,6 +42,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 36. Modüler giysi: gerçek model tunik, uzun giysi, deri ayakkabı (CC0, ortak iskelet, alttaki teni gizleme) — **onay bekliyor**
 - [ ] 37. Performans ölçümü (js/olcum.js): FPS, kare süresi, çizim çağrısı, üçgen, bellek — **onay bekliyor**
 - [ ] 38. Doku sıkıştırma: 8 deri dokusu KTX2 (ETC1S); eskiyle karşılaştırma ?doku=eski — **onay bekliyor**
+- [ ] 39. Giysi doku atlası: üç giysi tek doku, tek malzeme, tek çizim çağrısı; FPS kutusu düğmeden aşağı alındı — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
