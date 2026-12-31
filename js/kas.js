@@ -10,6 +10,8 @@ const KASLAR = [
   ['baldir','baldir','ayak', -1, .28,.26, .022]
 ];
 const TARAF = ['Sol','Sag'];
+// ad, üst kemik, bükülen kemik, düzeltmenin hazırlandığı açı
+const EKLEMLER = [['hDirsek','ustKol','onKol',1.75], ['hDiz','uyluk','baldir',1.75], ['hOmuz','gogus','ustKol',1.4], ['hKalca','kalca','uyluk',1.4]];
 
 export function kasHazirla(karakter) {
   const { s } = karakter.olcu, kemikler = karakter.iskelet.bones;
@@ -40,6 +42,22 @@ export function kasHazirla(karakter) {
       konumlar.push(new THREE.BufferAttribute(d,3)); normaller.push(new THREE.BufferAttribute(n,3)); adlar.push(kas+t);
       sis.dispose();
     }
+    // Hacim koruma: bükülen eklemde iki kemiğe birden bağlı noktalar içe çöker; eksene dik yönde geri itilir
+    for (const [kas, ust, alt, aci] of EKLEMLER) for (const t of TARAF) {
+      const ka = kemikler.findIndex(b => b.name === ust+(ust === 'kalca' || ust === 'gogus' ? '' : t)), kb = kemikler.findIndex(b => b.name === alt+t);
+      const O = yer(alt+t), eksen = karakter.kemik(alt+t).children.find(c => c.isBone)?.getWorldPosition(new THREE.Vector3()).sub(O).normalize() ?? new THREE.Vector3(0,-1,0);
+      const d = new Float32Array(P.count*3), r = new THREE.Vector3();
+      for (let i=0;i<P.count;i++) {
+        let a = 0, b = 0; for (let j=0;j<4;j++) { const k = I.getComponent(i,j); if (k === ka) a += W.getComponent(i,j); if (k === kb) b += W.getComponent(i,j); }
+        if (!a || !b) continue;
+        const w = b/(a+b), kuculme = Math.sqrt(1 - 4*w*(1-w)*Math.sin(aci/2)**2);
+        r.fromBufferAttribute(P,i).sub(O); r.addScaledVector(eksen, -r.dot(eksen));
+        if (r.length() > .2*s) r.setLength(.2*s);
+        r.multiplyScalar((1/Math.max(kuculme,.65) - 1)*(a+b)).toArray(d, i*3);
+      }
+      const n = new Float32Array(P.count*3); // küçük düzeltme: normaller değişmeden kalır
+      konumlar.push(new THREE.BufferAttribute(d,3)); normaller.push(new THREE.BufferAttribute(n,3)); adlar.push(kas+t);
+    }
     duz.dispose();
     g.morphAttributes = { position: konumlar, normal: normaller }; g.morphTargetsRelative = true;
     m.updateMorphTargets(); m.userData.kaslar = adlar;
@@ -50,5 +68,7 @@ export function kasUygula(karakter, poz) {
   const oran = (a, en) => THREE.MathUtils.clamp(a/en, 0, 1), guc = poz.kasSis/50;
   const dirsek = oran(poz.dirsek,135), diz = oran(poz.diz,120);
   const deger = { pazu: dirsek, onkol: dirsek, omuz: oran(poz.kolKaldir,130), onUyluk: Math.max(oran(poz.kalcaB,90), diz*.5), baldir: diz };
-  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { m.morphTargetInfluences[i] = guc * deger[ad.replace(/(Sol|Sag)$/,'')]; }));
+  const koru = (poz.hacim ?? 60)/100, bukum = (d, en) => THREE.MathUtils.clamp((1 - Math.cos(THREE.MathUtils.degToRad(d))) / (1 - Math.cos(en)), 0, 1.3);
+  const duzelt = { hDirsek: bukum(poz.dirsek,1.75), hDiz: bukum(poz.diz,1.75), hOmuz: bukum(poz.kolKaldir,1.4), hKalca: bukum(poz.kalcaB,1.4) };
+  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { const k = ad.replace(/(Sol|Sag)$/,''); m.morphTargetInfluences[i] = k in duzelt ? koru*duzelt[k] : guc*deger[k]; }));
 }
