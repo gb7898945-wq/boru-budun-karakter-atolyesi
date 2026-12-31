@@ -6,7 +6,8 @@ import { agKur } from './ag.js?v=33';
 import { ekipmanEkle, PARCALAR } from './ekipman.js?v=36';
 import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=36';
 
-import { kasHazirla, kasUygula } from './kas.js?v=33';
+import { kasHazirla, kasUygula } from './kas.js?v=40';
+import { eklemHazirla } from './eklem.js?v=40';
 
 import { sikla } from './sikla.js?v=33';
 
@@ -94,7 +95,7 @@ function kur() {
     karakter.iskelet.dispose();
   }
   karakter = karakterOlustur(surukle && !aktif ? { ...ayar, ayrinti: Math.max(ayar.ayrinti, 1) } : ayar);
-  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (!karakter.cocuk && !surukle) kasHazirla(karakter); if (!surukle) yuzHazirla(karakter, !ayar.siklik); hafif = surukle; sahne.add(karakter.grup); H.durum.hedef = null; H.sifirlaAnim(); pozUygula(); cerceve(); isiGuncelle();
+  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (!karakter.cocuk && !surukle) kasHazirla(karakter); if (!surukle) yuzHazirla(karakter, !ayar.siklik); eklemHazirla(karakter); hafif = surukle; sahne.add(karakter.grup); H.durum.hedef = null; H.sifirlaAnim(); pozUygula(); cerceve(); isiGuncelle();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
 const bildir = m => { $('#durum').textContent = m; };

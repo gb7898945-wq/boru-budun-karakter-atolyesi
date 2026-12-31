@@ -1,5 +1,6 @@
 // Harekete bağlı anatomik kas şişmesi: eklem büküldükçe ilgili kasın karnı kabarır.
 import * as THREE from 'three';
+import { YENI_EKLEM } from './eklem.js?v=40';
 
 // ad, kemik, uç kemik, yön (+1 ön, -1 arka, 0 çevre), kas karnının yeri ve boyu (kemik boyunca 0–1), yükseklik (m)
 const KASLAR = [
@@ -68,7 +69,7 @@ export function kasUygula(karakter, poz) {
   const oran = (a, en) => THREE.MathUtils.clamp(a/en, 0, 1), guc = poz.kasSis/50;
   const dirsek = oran(poz.dirsek,135), diz = oran(poz.diz,120);
   const deger = { pazu: dirsek, onkol: dirsek, omuz: oran(poz.kolKaldir,130), onUyluk: Math.max(oran(poz.kalcaB,90), diz*.5), baldir: diz };
-  const koru = (poz.hacim ?? 60)/100, bukum = (d, en) => THREE.MathUtils.clamp((1 - Math.cos(THREE.MathUtils.degToRad(d))) / (1 - Math.cos(en)), 0, 1.3);
+  const koru = (poz.hacim ?? 60)/100,  bukum = (d, en) => THREE.MathUtils.clamp((1 - Math.cos(THREE.MathUtils.degToRad(d))) / (1 - Math.cos(en)), 0, 1.3);
   const duzelt = { hDirsek: bukum(poz.dirsek,1.75), hDiz: bukum(poz.diz,1.75), hOmuz: bukum(poz.kolKaldir,1.4), hKalca: bukum(poz.kalcaB,1.4) };
-  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { const k = ad.replace(/(Sol|Sag)$/,''); m.morphTargetInfluences[i] = k in duzelt ? koru*duzelt[k] : guc*deger[k]; }));
+  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { const k = ad.replace(/(Sol|Sag)$/,''); m.morphTargetInfluences[i] = k in duzelt ? (YENI_EKLEM && /^h(Dirsek|Diz)$/.test(k) ? 0 : koru*duzelt[k]) /* dirsek-diz hacmini yeni hesap korur */ : guc*deger[k]; }));
 }
