@@ -53,6 +53,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 47. Ek kemikler (js/iskelet.js): köprücük, ayak ucu, ön kol burulma, omuz-kalça-bel-göğüs-boyun ara kemikleri; bükülünce çökme azalır; eskiyle karşılaştırma ?iskelet=eski — **onay bekliyor**
 - [ ] 48. Çökme düzeltmesi: kalça geçişi genişletildi (kalça ara kemiği kaldırıldı), omuz, bel, göğüs ve ayak bileğinde ağırlık yumuşatma — **onay bekliyor**
 - [ ] 49. K3.1 anatomik eklem deformasyonu: köprücük/omuz ritmi artırıldı, kalçada poza bağlı hacim morph'u (js/k31.js); Poz sekmesinde eski/yeni düğmesi ve A–F pozları; eskiyle karşılaştırma ?k31=eski — **onay bekliyor**
+- [ ] 50. K3.2 deformasyon iyileştirmesi: kalça ve koltuk altında kenar boyu gevşetme morph'u, giysiye aktarım, kın/sadak çarpışması morph'u görür; Poz düğmesi ESKİ / K3.1 / K3.2 (?k31=eski, ?k32=eski) — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
