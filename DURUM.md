@@ -36,6 +36,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 30. Gerçekçilik: film tonlaması, oda yansıması, cilt gözenek kabartması, varsayılan tam ağ — **onay bekliyor**
 - [ ] 31. Yüz sistemi: İfade sekmesi (34 MakeHuman CC0 ifade hedefi, yaklaşık FACS AU, hazır ifadeler, kırpma, bakış, konuşma, göz kemikleri, simetri), dudak sürgüleri, doğal asimetri — **onay bekliyor**
 - [ ] 32. İki katlı sekme düzeni (Beden, Yüz, Savaşçı, Atölye), açılır bölümler, paneli büyütme — **onay bekliyor**
+- [ ] 33. Alt panel sürükleyerek istenen ölçüde açılıp kapanır — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
