@@ -23,6 +23,7 @@ import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './m
 const mimik = yeniMimik();
 
 import * as H from './hareket.js?v=33';
+import { carpismaUygula } from './carpisma.js?v=38';
 import { isiHaritasi } from './boya.js?v=33';
 
 const $ = s => document.querySelector(s);
@@ -350,7 +351,7 @@ $('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(
 const tutamakGuncelle = H.ikTutamak(sahne, cizici.domElement, kamera, kontrol, () => {}, () => pozUygula());
 $('#bvh').onchange = async e => { try { const n = H.bvhAktar(karakter, await e.target.files[0].text()); H.durum.a = 'BVH dosyası'; H.durum.anim = true; H.durum.ik = false; H.sifirlaAnim(); panel(); bildir(n + ' kemik aktarıldı'); } catch (h) { bildir('BVH açılamadı: ' + h.message); } e.target.value = ''; };
 const saat = new THREE.Clock();
-cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
+cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); if (karakter) carpismaUygula(karakter); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
 
 // Performans ölçümü (FPS düğmesi)
 import { olcumKur } from './olcum.js?v=34';
