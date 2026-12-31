@@ -24,7 +24,7 @@ import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './m
 const mimik = yeniMimik();
 
 import * as H from './hareket.js?v=47';
-import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=47';
+import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=48';
 import { carpismaUygula } from './carpisma.js?v=46';
 import { isiHaritasi } from './boya.js?v=33';
 

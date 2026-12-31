@@ -1,6 +1,7 @@
 // Ek kemikler: köprücük, ayak ucu, ön kol burulma ve eklemlerde yarım dönen ara kemikler.
+// Kalça ve eklem çevrelerinde ağırlıklar yeniden yayılır.
 // Doğrusal deri bağlamada iki kemik arasındaki büküm büyüdükçe yüzey içe çöker;
-// ara kemik dönüşün yarısını aldığı için omuz, kalça, bel, göğüs ve boyunda çökme azalır.
+// ara kemik dönüşün yarısını aldığı için omuz, bel, göğüs ve boyunda çökme azalır.
 // Ağırlıklar var olan ağırlıklardan hesaplanır: ten, düşük ağ ve giysiler aynı kuralla bükülür.
 // Eskiyle karşılaştırma: adrese ?iskelet=eski
 import * as THREE from 'three';
@@ -33,7 +34,6 @@ export function iskeletHazirla(karakter) {
     const kopru = ekle('kopru'+t, 'gogus', V().set(omuz.x*.18, omuz.y, omuz.z));
     const kol = eski('ustKol'+t); kol.position.sub(kopru.position); kopru.add(kol); kopru.updateMatrixWorld(true);
     ekle('ustKolYari'+t, 'kopru'+t, yer('ustKol'+t));
-    ekle('uylukYari'+t, 'kalca', yer('uyluk'+t));
     const bilek = yer('el'+t), dirsek = yer('onKol'+t);
     ekle('onKolBur'+t, 'onKol'+t, dirsek.clone().lerp(bilek, .75));
     const ayak = yer('ayak'+t);
@@ -42,16 +42,23 @@ export function iskeletHazirla(karakter) {
   for (const [ad, ana] of [['bel','kalca'], ['gogus','bel'], ['boyun','gogus']]) ekle(ad+'Yari', ana, yer(ad));
 
   const sira = Object.fromEntries(liste.map((b,i) => [b.name, i]));
+  // Yumuşatma bölgeleri: [eklem, etki yarıçapı (m), deri boyunca yayma genişliği (m), gövde mi]
+  // Değerler her eklemde ezilen üçgen sayısı ölçülerek seçildi; dirsek ve dize çift kuaterniyon bakar (eklem.js)
+  const bolgeler = [];
+  for (const t of YAN) bolgeler.push([yer('ustKol'+t), .15*s, .07*s, false], [yer('ayak'+t), .07*s, .024*s, false]);
+  for (const ad of ['bel','gogus']) bolgeler.push([yer(ad), .09*s, .048*s, true]);
+  const kalcaYer = Object.fromEntries(YAN.map(t => [t, yer('uyluk'+t)]));
   const omuzlar = YAN.map(t => [t, yer('kopru'+t), yer('ustKol'+t), yer('onKol'+t), yer('el'+t), yer('ayakUc'+t)]);
   const iskelet = new THREE.Skeleton(liste);
 
   karakter.grup.traverse(m => {
     if (!m.isSkinnedMesh) return;
     const g = m.geometry, P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
+    const [I2, W2] = agirlikYumusat(P, g.index.array, I, W, liste.length, bolgeler, m.name);
     const si = new Uint16Array(P.count*4), sw = new Float32Array(P.count*4), v = V(), r = V();
     for (let i=0;i<P.count;i++) {
       const a = new Map();
-      for (let j=0;j<4;j++) { const w = W.getComponent(i,j); if (w) { const k = I.getComponent(i,j); a.set(k, (a.get(k) ?? 0) + w); } }
+      for (let j=0;j<4;j++) { const w = W2.getComponent(i,j); if (w) { const k = I2.getComponent(i,j); a.set(k, (a.get(k) ?? 0) + w); } }
       v.fromBufferAttribute(P,i);
       const al = ad => a.get(sira[ad]) ?? 0;
       const aktar = (kaynak, hedef, miktar) => {
@@ -76,7 +83,13 @@ export function iskeletHazirla(karakter) {
         }
         if (al('ayak'+t)) aktar('ayak'+t, 'ayakUc'+t, al('ayak'+t) * yumusak(v.z, uc.z-.014*s, uc.z+.014*s));
         yari(['gogus', 'kopru'+t], 'ustKol'+t, 'ustKolYari'+t);
-        yari(['kalca'], 'uyluk'+t, 'uylukYari'+t);
+        // Kalça: kalça–uyluk geçişi eklem çevresinde geniş ve yumuşak olur (ara kemik burada çökmeyi artırdı)
+        const J = kalcaYer[t], top2 = al('kalca') + al('uyluk'+t);
+        if (top2 > 0 && v.x*J.x > 0) {
+          const hesap = yumusak(J.y - v.y, -.05*s, .05*s), simdi = al('uyluk'+t)/top2;
+          const pay = simdi + (hesap - simdi) * .6 * Math.min(1, Math.abs(v.x)/.04); // orta çizgide değişmez
+          a.set(sira['kalca'], top2*(1-pay)); a.set(sira['uyluk'+t], top2*pay);
+        }
       }
       yari(['kalca'], 'bel', 'belYari'); yari(['bel'], 'gogus', 'gogusYari'); yari(['gogus'], 'boyun', 'boyunYari');
       const en = [...a].filter(x => x[1] > 1e-5).sort((x,y) => y[1]-x[1]).slice(0,4), top = en.reduce((n,x) => n+x[1], 0) || 1;
@@ -90,6 +103,52 @@ export function iskeletHazirla(karakter) {
   karakter.iskelet.dispose(); karakter.iskelet = iskelet; karakter.kemik = kemik; karakter.ekKemik = true;
 }
 
+// Keskin ağırlık sınırı bükülünce katlanır ve çöker: eklem çevresinde ağırlıklar komşu köşelere yayılır.
+// Aynı yerdeki köşeler (doku dikişi) birlikte hesaplanır; yinelenme sayısı ağın sıklığına göre seçilir.
+function agirlikYumusat(P, ix, I, W, nb, bolgeler, ad) {
+  if (!(ad === 'govde' || ad.startsWith('giysi'))) return [I, W];
+  const no = new Map(), es = new Int32Array(P.count), konum = [];
+  for (let i=0;i<P.count;i++) {
+    const a = `${Math.round(P.getX(i)*2000)},${Math.round(P.getY(i)*2000)},${Math.round(P.getZ(i)*2000)}`;
+    let n = no.get(a); if (n === undefined) { n = no.size; no.set(a, n); konum.push(V().fromBufferAttribute(P,i)); }
+    es[i] = n;
+  }
+  const n = no.size, komsu = Array.from({length:n}, () => new Set());
+  let boy = 0, say = 0;
+  for (let t=0;t<ix.length;t+=3) for (let e=0;e<3;e++) {
+    const a = es[ix[t+e]], b = es[ix[t+(e+1)%3]]; if (a === b) continue;
+    komsu[a].add(b); komsu[b].add(a); boy += konum[a].distanceTo(konum[b]); say++;
+  }
+  const A = new Float32Array(n*nb);
+  for (let i=0;i<P.count;i++) for (let j=0;j<4;j++) { const w = W.getComponent(i,j); if (w) A[es[i]*nb + I.getComponent(i,j)] = w; }
+  const tur = new Uint8Array(n); let enCok = 0;
+  for (let v=0;v<n;v++) for (const [J, r, h, govde] of bolgeler) {
+    // gövde bölgesi yatay bir kuşaktır; aynı yükseklikteki kollar katılmaz
+    const d = !govde ? konum[v].distanceTo(J) : Math.abs(konum[v].x - J.x) < .2 ? Math.abs(konum[v].y - J.y) : Infinity;
+    if (d >= r) continue;
+    const k = Math.min(60, Math.round(2*(h*say/boy)**2)); if (k > tur[v]) tur[v] = k; if (k > enCok) enCok = k;
+  }
+  const etkin = []; for (let v=0;v<n;v++) if (tur[v] && komsu[v].size) etkin.push(v);
+  const toplam = new Float32Array(nb), B = A.slice();
+  for (let adim=0;adim<enCok;adim++) {
+    for (const v of etkin) {
+      if (tur[v] <= adim) continue;
+      toplam.fill(0);
+      for (const u of komsu[v]) for (let k=0;k<nb;k++) toplam[k] += A[u*nb+k];
+      for (let k=0;k<nb;k++) B[v*nb+k] = .5*A[v*nb+k] + .5*toplam[k]/komsu[v].size;
+    }
+    for (const v of etkin) A.set(B.subarray(v*nb, v*nb+nb), v*nb);
+  }
+  const si = new Uint16Array(P.count*4), sw = new Float32Array(P.count*4);
+  for (let i=0;i<P.count;i++) {
+    const en = []; for (let k=0;k<nb;k++) { const w = A[es[i]*nb+k]; if (w > 1e-4) en.push([k,w]); }
+    en.sort((a,b) => b[1]-a[1]); en.length = Math.min(4, en.length);
+    const top = en.reduce((t,x) => t+x[1], 0) || 1;
+    en.forEach(([k,w], j) => { si[i*4+j] = k; sw[i*4+j] = w/top; });
+  }
+  return [new THREE.BufferAttribute(si,4), new THREE.BufferAttribute(sw,4)];
+}
+
 // Her karede ve poz değişince: ara kemikler ana kemiklerin dönüşünü izler
 export function iskeletGuncelle(karakter, durum) {
   if (!karakter.ekKemik) return;
@@ -101,7 +160,7 @@ export function iskeletGuncelle(karakter, durum) {
     // Köprücük: kol yataya yaklaşıp yukarı çıktıkça omuz da yükselir (IK'de hedef kaymasın diye kapalı)
     const yon = k('onKol'+t).position.clone().normalize(), simdi = yon.clone().applyQuaternion(kol.quaternion);
     const asagi = V().set(0,-1,0), yukselis = simdi.angleTo(asagi), taban = Math.max(yon.angleTo(asagi), 1.05);
-    const kalk = durum.ik ? 0 : THREE.MathUtils.clamp((yukselis - taban)*.25, 0, .32);
+    const kalk = durum.ik ? 0 : THREE.MathUtils.clamp((yukselis - taban)*.125, 0, .16);
     kopru.quaternion.setFromAxisAngle(V().set(0,0,1), y*kalk).premultiply(fk('kopru'+t));
     // Kolun yönü değişmesin: köprücüğün dönüşü üst koldan geri alınır (art arda çağrıda birikmez)
     const u = kol.userData;
@@ -109,7 +168,6 @@ export function iskeletGuncelle(karakter, durum) {
     kol.quaternion.copy(kopru.quaternion).invert().multiply(u.asil); u.son = kol.quaternion.clone();
     k('ustKolYari'+t).position.copy(kol.position);
     yarim('ustKol'+t, 'ustKolYari'+t);
-    yarim('uyluk'+t, 'uylukYari'+t);
     // Burulma: elin ön kol ekseni çevresindeki dönüşünün yarısı
     const el = k('el'+t), eksen = el.position.clone().normalize(), q = el.quaternion;
     const izd = eksen.clone().multiplyScalar(q.x*eksen.x + q.y*eksen.y + q.z*eksen.z);
