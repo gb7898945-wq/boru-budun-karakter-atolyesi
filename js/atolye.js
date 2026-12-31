@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=31';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=31';
-import { agKur } from './ag.js?v=31';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=31';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=31';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=32';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=32';
+import { agKur } from './ag.js?v=32';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=32';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=32';
 
-import { kasHazirla, kasUygula } from './kas.js?v=31';
+import { kasHazirla, kasUygula } from './kas.js?v=32';
 
-import { sikla } from './sikla.js?v=31';
+import { sikla } from './sikla.js?v=32';
 
-import { mankenYap } from './manken.js?v=31';
+import { mankenYap } from './manken.js?v=32';
 
 // Sürgü kayarken hafif önizleme; parmak kalkınca tam ayrıntı bir kez kurulur
 let surukle = false, hafif = false;
@@ -19,7 +19,7 @@ document.addEventListener('change', e => { if (e.target.type !== 'range') return
 
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './mimik.js?v=31';
+import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './mimik.js?v=32';
 const mimik = yeniMimik();
 
 const $ = s => document.querySelector(s);
@@ -125,14 +125,31 @@ const GRUPLAR = { Beden: ['Gövde','Biçim','Oran','Kas','Yağ','Cilt'], Yüz: [
 const sonSekme = {}, acikBolum = new Set();
 let cizilen = null;
 const grupAdi = () => Object.keys(GRUPLAR).find(g => GRUPLAR[g].includes(sekme));
-function sekmeSec(ad) { sekme = ad; sonSekme[grupAdi()] = ad; panel(); agGuncelle(); if (ad === 'Yüz' || ad === 'İfade') $('#yakin').click(); }
+function sekmeSec(ad) { if (document.body.classList.contains('kapali')) panelBoyu(acikBoy); sekme = ad; sonSekme[grupAdi()] = ad; panel(); agGuncelle(); if (ad === 'Yüz' || ad === 'İfade') $('#yakin').click(); }
 function menu() {
   const yap = (yer, ad, secili, tikla) => { const b = document.createElement('button'); b.textContent = ad; b.onclick = tikla; b.classList.toggle('secili', secili); $(yer).append(b); return b; };
   $('#gruplar').innerHTML = $('#sekmeler').innerHTML = '';
   for (const g in GRUPLAR) yap('#gruplar', g, g === grupAdi(), () => sekmeSec(sonSekme[g] ?? GRUPLAR[g][0]));
-  yap('#gruplar', document.body.classList.contains('genis') ? '▼' : '▲', false, () => { document.body.classList.toggle('genis'); menu(); }).id = 'boy';
+  yap('#gruplar', document.body.classList.contains('kapali') ? '▲' : '▼', false, () => panelBoyu(document.body.classList.contains('kapali') ? acikBoy : 0)).id = 'boy';
   for (const ad of GRUPLAR[grupAdi()]) yap('#sekmeler', ad, ad === sekme, () => sekmeSec(ad));
 }
+// Panel yüksekliği: tutamak sürüklenir, seçilen ölçü telefonda hatırlanır. 0 = kapalı
+let acikBoy = Math.round(innerHeight*.36);
+function panelBoyu(y, menuCiz = true) {
+  y = Math.round(THREE.MathUtils.clamp(y, 0, Math.max(0, innerHeight - 250)));
+  if (y < 50) y = 0; else acikBoy = y;
+  document.body.classList.toggle('kapali', !y); $('#panel').style.height = y + 'px';
+  try { localStorage.setItem('panelBoyu', y); localStorage.setItem('panelAcikBoy', acikBoy); } catch {}
+  if (menuCiz) menu();
+}
+{
+  const t = $('#tutamak'); let bas = null;
+  t.addEventListener('pointerdown', e => { bas = [e.clientY, $('#panel').offsetHeight]; t.setPointerCapture(e.pointerId); });
+  t.addEventListener('pointermove', e => { if (bas) panelBoyu(bas[1] + bas[0] - e.clientY, false); });
+  t.addEventListener('pointerup', () => { bas = null; menu(); });
+  t.addEventListener('pointercancel', () => { bas = null; });
+}
+
 // Açılır bölüm: içinde oluşturulan her şey başlığın altına toplanır
 function katla(baslik, ciz) {
   const d = document.createElement('details'), s = document.createElement('summary'), once = $('#panel').children.length;
@@ -268,6 +285,7 @@ function boyutla() { const c = cizici.domElement, w = c.clientWidth, h = c.clien
 new ResizeObserver(boyutla).observe($('#sahne'));
 await dokuHazirla(ayar);
 kur(); panel(); bildir('Hazır');
+try { const a = +localStorage.getItem('panelAcikBoy'), y = localStorage.getItem('panelBoyu'); if (a) acikBoy = a; panelBoyu(y === null ? acikBoy : +y); } catch { panelBoyu(acikBoy); }
 $('#yakin').onclick = () => { const b = new THREE.Vector3(); karakter.kemik('bas').getWorldPosition(b); b.y += .07; kontrol.target.copy(b); kamera.position.set(b.x+.25, b.y, b.z+.85); };
 $('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(0, 1.1, 4.2); };
 cizici.setAnimationLoop(() => { kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
