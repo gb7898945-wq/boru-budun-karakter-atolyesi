@@ -1,4 +1,5 @@
 import { boyaUygula } from './boya.js?v=33';
+import { ciltKur, ciltYas, ortmeEkle } from './cilt.js';
 // Gerçek insan gövdesi: MakeHuman CC0 modeli (model.bin), 17 kemik, deri/göz/kaş/kirpik/saç
 import * as THREE from 'three';
 
@@ -98,6 +99,7 @@ ten.onBeforeCompile = s => {
     // Açık, desensiz gri: biçim görünür, deri dokusu hatasıyla karışmaz
     if (giysi) diffuseColor.rgb = vec3(.36,.37,.39);`);
 };
+ciltKur(ten);
 const kil = ek => new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide, ...ek });
 const yumusak = { transparent: true, depthWrite: false, alphaTest: .03 };
 const MALZEME = {
@@ -311,6 +313,7 @@ export function karakterOlustur(ayar) {
   ten.color.setRGB(ton*(1+sicak), ton, ton*(1-sicak));
   ten.roughness = .62 + (p.tenMat-50)/140;
   ustGiysi.value = p.cinsiyet;
+  ciltYas(p.yas);
   const lod = p.ayrinti ? L[p.ayrinti === 2 ? 'cokDusuk' : p.cinsiyet ? 'kadinDusuk' : 'erkekDusuk'] : null;
   let koseler = null, kenar = null;
   if (lod) {
@@ -318,6 +321,7 @@ export function karakterOlustur(ayar) {
     for (let i=0;i<ham.length;i+=3) nokta(ham[i],ham[i+1],ham[i+2]).toArray(konum,i);
     const normal = ortakNormal(konum, lodDizi(lod.ix), lodDizi(lod.vi));
     ekle('govde', lod, konum, ten, normal, lodDizi).geometry.setAttribute('temel', new THREE.BufferAttribute(otur(TABAN, lod, lodDizi),3));
+    ortmeEkle(grup.getObjectByName('govde').geometry, lodDizi(lod.vi));
     kenar = lodDizi(lod.kenar);
   } else {
     const N = new Float32Array(P.length), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -333,6 +337,7 @@ export function karakterOlustur(ayar) {
       temel.set(TABAN.subarray(v*3,v*3+3), i*3);
     });
     ekle('govde', G, konum, ten, normal).geometry.setAttribute('temel', new THREE.BufferAttribute(temel,3));
+    ortmeEkle(grup.getObjectByName('govde').geometry, gvi);
     koseler = gvi;
   }
 
