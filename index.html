@@ -13,7 +13,7 @@ button{background:#2a2d35;color:#eee;border:0;border-radius:8px;padding:12px;mar
 button.secili{background:#8a6a2f}
 label{display:flex;flex-wrap:wrap;justify-content:space-between;margin-bottom:6px}
 input[type=range]{width:100%;height:32px;accent-color:#c99a45}
-</style></head><body>
+#sekmeler{overflow-x:auto}#sekmeler>*{flex:1 0 auto}</style></head><body>
 <canvas id="sahne"></canvas>
 <div style="position:fixed;top:6px;right:6px"><button id="yakin">Yüz</button><button id="uzak">Tüm beden</button></div>
 <div id="durum">Yükleniyor… (internet gerekli)</div>
@@ -26,5 +26,5 @@ addEventListener('error', e => hataYaz(e.message || 'dosya yüklenemedi: ' + (e.
 addEventListener('unhandledrejection', e => hataYaz(e.reason));
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./js/atolye.js?v=23"></script>
+<script type="module" src="./js/atolye.js?v=24"></script>
 </body></html>
