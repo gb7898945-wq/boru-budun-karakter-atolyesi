@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=33';
+import { TIPLER, tipUygula, tipDonanimi, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=37';
 import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla, dokuKur } from './govde.js?v=33';
 import { agKur } from './ag.js?v=33';
 import { ekipmanEkle, PARCALAR } from './ekipman.js?v=36';
@@ -282,7 +282,7 @@ function tipPaneli() {
   let donem = null;
   for (const t of TIPLER) {
     if (t.donem !== donem) { donem = t.donem; const b = document.createElement('p'); b.textContent = donem; $('#panel').append(b); }
-    dugme(t.ad, () => { ayar = tipUygula(ayar, t); secili = aktif = null; kur(); panel(); bildir(t.ad + ' uygulandı'); });
+    dugme(t.ad, () => { ayar = tipUygula(ayar, t); ekipman = tipDonanimi(ekipman, t); secili = aktif = null; kur(); panel(); bildir(t.ad + ' uygulandı'); });
   }
   dugme('Ölçüleri sıfırla', () => { for (const [ad,,,,v] of AYARLAR['Biçim']) ayar[ad] = v; kur(); panel(); });
   const n = document.createElement('p'); n.textContent = 'Hazır tipler tasarım yorumudur; döneme ait beden ölçüsü değildir.'; $('#panel').append(n);

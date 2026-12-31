@@ -5,6 +5,23 @@ const KAGANLIK_1 = 'I. Göktürk Kağanlığı (552–630)';
 const FETRET = 'Fetret: Tang egemenliği (630–682)';
 const KAGANLIK_2 = 'II. Göktürk Kağanlığı (682–744)';
 
+// Tiplerin kıyafet ve donanımı (PARCALAR adları). Dönemden esinli tasarım yorumudur.
+// Kalkanın kanıtı zayıf olduğu için hiçbir tipe verilmez.
+const GIYIM = ['kaftan','ayakkabi'];
+const TAKIM = {
+  'Demirci': ['giysi','kemer'],
+  'Atlı okçu': [...GIYIM,'kemer','yay','sadak'],
+  'Katun': [...GIYIM,'kemer'],
+  'Genç er': [...GIYIM,'kemer','yay','sadak'],
+  'Çoban kadın': GIYIM,
+  'Aksakal': GIYIM,
+  'Kağan': [...GIYIM,'kemer','kilic'],
+  'Alp (zırhlı savaşçı)': [...GIYIM,'migfer','kemer','kilic','yay','sadak'],
+  'Bilge danışman': [...GIYIM,'kemer']
+};
+// Tipin takımı; önceki donanım kaldırılır, desen numarası korunur
+export const tipDonanimi = (eski, tip) => ({ tohum: eski.tohum, ...Object.fromEntries(TAKIM[tip.ad].map(p => [p, true])) });
+
 export const TIPLER = [
   { donem: KAGANLIK_1, ad: 'Demirci', cinsiyet: 0, ayar: { boy:171, kilo:45, kas:82, yas:36, koken:65, oOmuz:65, oGogus:65, oBoyun:68, oPazu:80, oBilek:75, kKol:80, kOnKol:85, kSirt:70, kOmuz:70 } },
   { donem: KAGANLIK_1, ad: 'Atlı okçu', cinsiyet: 0, ayar: { boy:172, kilo:30, kas:72, yas:26, koken:70, oOmuz:65, oBel:40, oUyluk:62, oBaldir:45, kSirt:80, kOmuz:72, kUyluk:70 } },
