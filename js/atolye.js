@@ -25,6 +25,7 @@ const mimik = yeniMimik();
 
 import * as H from './hareket.js?v=47';
 import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=48';
+import { filmKur } from './film.js?v=49';
 import { carpismaUygula } from './carpisma.js?v=46';
 import { isiHaritasi } from './boya.js?v=33';
 
@@ -220,6 +221,7 @@ function hareketPaneli() {
     surgu(['k','Harman (birinci ↔ ikinci)',0,100], D.karisim, () => {});
     surgu(['h','Hız (%)',10,200], D.hiz, () => {});
     dugme('BVH hareketi aktar', () => $('#bvh').click());
+    dugme('Esneme filmi', () => film.ac());
   } else {
     if (karakter.cocuk || ayar.ayrinti) return yazi('Ağırlık boyama yetişkinde, tam ağda çalışır.');
     secim(H.FK_KEMIKLER, boyaKemik, v => { boyaKemik = v; isiGuncelle(); });
@@ -362,8 +364,13 @@ $('#yakin').onclick = () => { const b = new THREE.Vector3(); karakter.kemik('bas
 $('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(0, 1.1, 4.2); };
 const tutamakGuncelle = H.ikTutamak(sahne, cizici.domElement, kamera, kontrol, () => {}, () => pozUygula());
 $('#bvh').onchange = async e => { try { const n = H.bvhAktar(karakter, await e.target.files[0].text()); H.durum.a = 'BVH dosyası'; H.durum.anim = true; H.durum.ik = false; H.sifirlaAnim(); panel(); bildir(n + ' kemik aktarıldı'); } catch (h) { bildir('BVH açılamadı: ' + h.message); } e.target.value = ''; };
+// Esneme filmi: film sırasında panel kapanır, karakter tam görünür
+let filmOncesi = 0;
+const film = filmKur({ poz, durum: H.durum, uygula: pozUygula, kamera, kontrol, boy: () => karakter.boy,
+  baslat: () => { filmOncesi = $('#panel').offsetHeight; panelBoyu(0); },
+  bitir: () => { panelBoyu(filmOncesi || acikBoy); panel(); } });
 const saat = new THREE.Clock();
-cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); if (karakter) iskeletGuncelle(karakter, H.durum); if (karakter) carpismaUygula(karakter); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
+cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); if (karakter) film.kare(dt); if (karakter) iskeletGuncelle(karakter, H.durum); if (karakter) carpismaUygula(karakter); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
 
 // Performans ölçümü (FPS düğmesi)
 import { olcumKur } from './olcum.js?v=34';
