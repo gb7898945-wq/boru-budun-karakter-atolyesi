@@ -3,8 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TIPLER, tipUygula, tipDonanimi, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=41';
 import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla, dokuKur } from './govde.js?v=41';
 import { agKur } from './ag.js?v=33';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=36';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=41';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=46';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=46';
 
 import { kasHazirla, kasUygula } from './kas.js?v=41';
 import { eklemHazirla } from './eklem.js?v=40';
@@ -24,7 +24,7 @@ import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './m
 const mimik = yeniMimik();
 
 import * as H from './hareket.js?v=33';
-import { carpismaUygula } from './carpisma.js?v=39';
+import { carpismaUygula } from './carpisma.js?v=46';
 import { isiHaritasi } from './boya.js?v=33';
 
 const $ = s => document.querySelector(s);

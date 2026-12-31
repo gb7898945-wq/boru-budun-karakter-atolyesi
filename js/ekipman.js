@@ -1,6 +1,7 @@
 // Kodla üretilen Göktürk donanımı (three.js geometrileri; hazır model dosyası yok).
 // Aynı "tohum" sayısı hep aynı parçaları üretir. Biçimler tasarım yorumudur.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { modelGiydir } from './giysi.js';
 import { soketKur } from './soket.js?v=36';
 
@@ -81,6 +82,33 @@ function giydir(karakter, kumas, pantolon, cizme, serit) {
 const uretec = t => () => { t = (t + 0x6D2B79F5) | 0; let x = Math.imul(t ^ t >>> 15, 1 | t); x ^= x + Math.imul(x ^ x >>> 7, 61 | x); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
 const v3 = (x,y,z) => new THREE.Vector3(x,y,z);
 
+// Aynı yere takılı, aynı malzemeli katı parçalar tek ağda toplanır: görünüş aynı kalır, çizim çağrısı azalır
+function birlestir(karakter) {
+  const analar = [...karakter.iskelet.bones];
+  karakter.grup.traverse(o => { if (o.name.startsWith('soket-')) analar.push(o); });
+  for (const ana of analar) {
+    const soket = ana.name.startsWith('soket-'), parcalar = [];
+    if (soket) ana.traverse(o => { if (o.isMesh) parcalar.push(o); });
+    else parcalar.push(...ana.children.filter(o => o.isMesh && !o.isSkinnedMesh));
+    const gruplar = new Map();
+    for (const m of parcalar) (gruplar.get(m.material) ?? gruplar.set(m.material, []).get(m.material)).push(m);
+    for (const [malzeme, L] of gruplar) {
+      if (L.length < 2) continue;
+      const geolar = L.map(m => { // ara grupların konumu da köşelere işlenir
+        const M = new THREE.Matrix4();
+        for (let o = m; o !== ana; o = o.parent) { o.updateMatrix(); M.premultiply(o.matrix); }
+        const g = m.geometry.clone().applyMatrix4(M);
+        if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+        return g;
+      });
+      const tek = mergeGeometries(geolar); geolar.forEach(g => g.dispose());
+      if (!tek) continue; // birleşmezse parçalar olduğu gibi kalır
+      L.forEach(m => { m.removeFromParent(); m.geometry.dispose(); });
+      ana.add(new THREE.Mesh(tek, malzeme));
+    }
+  }
+}
+
 export function ekipmanEkle(karakter, secilen) {
   // Çocuk her zaman giyiniktir; silah, zırh ve savaş kemeri verilmez
   const ekipman = karakter.cocuk ? { tohum: secilen.tohum, giysi: !!secilen.giysi } : secilen;
@@ -110,6 +138,7 @@ export function ekipmanEkle(karakter, secilen) {
   }
   if (ekipman.kalkan) { // yuvarlak, ahşap, demir göbekli
     const g = tak('solOnKol'), R = ara(.23,.3)*s, n = sec([8,10,12]);
+    g.userData.yaricap = R;
     g.position.x += .07; g.rotation.z = Math.PI/2 + .75;
     // silindirin -y yüzü dışa bakar
     ekle(g, silindir(R,R,.02,40), ahsap);
@@ -171,4 +200,5 @@ export function ekipmanEkle(karakter, secilen) {
     ekle(g, kure(.012), susMetali, 0,h+.06,0);
     karakter.grup.traverse(m => { if (m.name.startsWith('sac')) m.visible = false; });
   }
+  birlestir(karakter);
 }

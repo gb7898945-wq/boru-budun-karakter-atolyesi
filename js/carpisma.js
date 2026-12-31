@@ -88,7 +88,7 @@ function kilicSaptir({ g, p0, q0 }, koseler) {
 
 // Kalkan: yassı diske giren köşe varsa disk kendi dış yüzü yönünde kayar
 function kalkanKaydir({ g, p0, q0 }, koseler) {
-  const disk = g.children[0].geometry.parameters.radiusTop, ters = q0.clone().invert();
+  const disk = g.userData.yaricap, ters = q0.clone().invert();
   const yerel = koseler.map(k => k.clone().sub(p0).applyQuaternion(ters)).filter(k => Math.hypot(k.x, k.z) < disk);
   const say = kay => yerel.filter(k => k.y + kay > -.02 && k.y + kay < .012).length;
   let kay = 0, enAz = say(0);
