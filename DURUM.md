@@ -45,6 +45,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 39. Giysi doku atlası: üç giysi tek doku, tek malzeme, tek çizim çağrısı; FPS kutusu düğmeden aşağı alındı — **onay bekliyor**
 - [ ] 40. Ekipman bağlantı noktaları (js/soket.js); kemer ve asılı parçalar kıyafetin dışında — **onay bekliyor**
 - [ ] 41. Göktürk hazır tipleri kıyafet ve donanımıyla birlikte gelir — **onay bekliyor**
+- [ ] 42. İç içe geçmeyi önleme: kın, yay, sadak bacağa ve eteğe göre dışa açılır (js/carpisma.js) — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
