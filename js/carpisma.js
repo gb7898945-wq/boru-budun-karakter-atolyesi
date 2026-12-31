@@ -1,4 +1,5 @@
 // İç içe geçmeyi önleme: kalçada asılı parçalar (kın, yay, sadak) bacağa ya da eteğe değince dışa açılır.
+// Kılıç kabzasından sapar, kalkan ön koldan dışa kayar.
 // Poz uygulanmış ten ve giysi köşeleri ölçülür; poz değişmediyse yeniden hesaplanmaz.
 import * as THREE from 'three';
 import { SOKETLER } from './soket.js?v=36';
@@ -41,33 +42,81 @@ function hazirla(karakter) {
   }
   // Ölçülecek köşeler: ten ve giysi; kollar ve üst beden sayılmaz
   const kaynak = [], kemikler = karakter.iskelet.bones, sinir = karakter.olcu.bel.y + .05;
-  if (parcalar.length) karakter.grup.traverse(m => {
+  const eldekiler = {};
+  for (const ad of ['sagEl', 'solOnKol']) { const g = karakter.grup.getObjectByName('soket-' + ad); if (g?.children.length) eldekiler[ad] = { g, p0: g.position.clone(), q0: g.quaternion.clone() }; }
+  if (parcalar.length || eldekiler.sagEl || eldekiler.solOnKol) karakter.grup.traverse(m => {
     if (!m.isSkinnedMesh || !(m.name === 'govde' || m.name.startsWith('giysi'))) return;
     const P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight;
-    const secili = [];
-    for (const i of new Set(m.geometry.index.array)) {
-      if (P.getY(i) > sinir) continue;
+    const tum = [...new Set(m.geometry.index.array)];
+    const adim = Math.max(1, Math.floor(tum.length / 3500)); // yoğun ağda seyreltilir
+    const ix = tum.filter((_, i) => i % adim === 0), bilgi = ix.map(i => {
       let k = 0; for (let j=1;j<4;j++) if (W.getComponent(i,j) > W.getComponent(i,k)) k = j;
-      if (!/^(ustKol|onKol|el)/.test(kemikler[I.getComponent(i,k)].name)) secili.push(i);
-    }
-    const adim = Math.max(1, Math.floor(secili.length / 2500)); // yoğun ağda seyreltilir
-    kaynak.push({ m, ix: secili.filter((_, i) => i % adim === 0) });
+      const ad = kemikler[I.getComponent(i,k)].name, kol = /^(ustKol|onKol|el)/.test(ad);
+      return { sagKol: kol && ad.endsWith('Sag'), solKol: kol && ad.endsWith('Sol'), asili: !kol && P.getY(i) <= sinir };
+    });
+    kaynak.push({ m, ix, bilgi });
   });
-  return { parcalar, kaynak, imza: null };
+  return { parcalar, eldekiler, kaynak, imza: null };
+}
+
+// Kılıç: namlu (kabzadan uca bir doğru) köşelere değiyorsa kabza çevresinde uzaklaşır
+function kilicSaptir({ g, p0, q0 }, koseler) {
+  const BOY = .8, KALIN = .025, q = q0.clone(), yon = v3(), fark = v3(), eksen = v3();
+  const degen = () => { // en derine giren köşe
+    yon.set(0,0,1).applyQuaternion(q);
+    let en = null, say = 0;
+    for (const k of koseler) {
+      fark.subVectors(k, p0);
+      const s = fark.dot(yon); if (s < .12 || s > BOY) continue;
+      const uzak = fark.addScaledVector(yon, -s).length(); // eksenden köşeye
+      if (uzak < KALIN) { say++; if (!en || (KALIN - uzak) / s > en.aci) en = { aci: (KALIN - uzak) / s, it: fark.clone().negate() }; }
+    }
+    return { en, say };
+  };
+  const once = degen().say; let son = once, toplam = 0;
+  for (let n=0; n<12 && son && toplam < 1; n++) {
+    const { en } = degen(); if (!en) break;
+    if (en.it.lengthSq() < 1e-8) en.it.set(0,1,0);
+    const aci = Math.max(.05, en.aci); toplam += aci;
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(eksen.crossVectors(yon, en.it).normalize(), aci));
+    son = degen().say;
+  }
+  if (son > once) { q.copy(q0); son = once; }
+  g.quaternion.copy(q);
+  return [once, son];
+}
+
+// Kalkan: yassı diske giren köşe varsa disk kendi dış yüzü yönünde kayar
+function kalkanKaydir({ g, p0, q0 }, koseler) {
+  const disk = g.children[0].geometry.parameters.radiusTop, ters = q0.clone().invert();
+  const yerel = koseler.map(k => k.clone().sub(p0).applyQuaternion(ters)).filter(k => Math.hypot(k.x, k.z) < disk);
+  const say = kay => yerel.filter(k => k.y + kay > -.02 && k.y + kay < .012).length;
+  let kay = 0, enAz = say(0);
+  const once = enAz;
+  for (let d=.01; d<=.121 && enAz; d+=.01) { const n = say(d); if (n < enAz) { enAz = n; kay = d; } }
+  g.position.copy(p0).add(v3().set(0, -kay, 0).applyQuaternion(q0));
+  return [once, enAz];
 }
 
 export function carpismaUygula(karakter) {
   if (!hazir.has(karakter)) hazir.set(karakter, hazirla(karakter));
-  const h = hazir.get(karakter); if (!h.parcalar.length) return;
+  const h = hazir.get(karakter); if (!h.parcalar.length && !h.eldekiler.sagEl && !h.eldekiler.solOnKol) return;
   const imza = karakter.iskelet.bones.map(b => b.quaternion.toArray().map(x => x.toFixed(3)).join()).join();
   if (imza === h.imza) return;
   h.imza = imza;
   karakter.grup.updateMatrixWorld(true);
   const ters = karakter.kemik('kalca').matrixWorld.clone().invert(), v = v3(), noktalar = [];
-  for (const { m, ix } of h.kaynak) for (const i of ix) {
+  const dunya = [];
+  for (const { m, ix, bilgi } of h.kaynak) ix.forEach((i, n) => {
     v.fromBufferAttribute(m.geometry.attributes.position, i); m.applyBoneTransform(i, v);
-    noktalar.push(v.clone().applyMatrix4(m.matrixWorld).applyMatrix4(ters));
-  }
+    const p = v.clone().applyMatrix4(m.matrixWorld); dunya.push({ p, ...bilgi[n] });
+    if (bilgi[n].asili) noktalar.push(p.clone().applyMatrix4(ters));
+  });
+  // Bir soketin kemiğine göre köşeler (o elin kendi kolu hariç)
+  const yerel = (g, haric) => { const t = g.parent.matrixWorld.clone().invert(); return dunya.filter(d => !d[haric]).map(d => d.p.clone().applyMatrix4(t)); };
+  const sonuc = {};
+  if (h.eldekiler.sagEl) sonuc.kilic = kilicSaptir(h.eldekiler.sagEl, yerel(h.eldekiler.sagEl.g, 'sagKol'));
+  if (h.eldekiler.solOnKol) sonuc.kalkan = kalkanKaydir(h.eldekiler.solOnKol, yerel(h.eldekiler.solOnKol.g, 'solKol'));
   const r = v3();
   for (const p of h.parcalar) {
     const tepe = p.p0.clone().add(p.ust);
@@ -86,5 +135,6 @@ export function carpismaUygula(karakter) {
     p.g.position.copy(p.p0).sub(tepe).applyQuaternion(q).add(tepe);
     p.aci = Math.min(EN_COK, Math.atan(egim));
   }
-  return h.parcalar.map(p => Math.round(p.aci * 180 / Math.PI));
+  sonuc.asili = h.parcalar.map(p => Math.round(p.aci * 180 / Math.PI));
+  return sonuc;
 }

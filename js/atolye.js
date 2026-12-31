@@ -23,7 +23,7 @@ import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './m
 const mimik = yeniMimik();
 
 import * as H from './hareket.js?v=33';
-import { carpismaUygula } from './carpisma.js?v=38';
+import { carpismaUygula } from './carpisma.js?v=39';
 import { isiHaritasi } from './boya.js?v=33';
 
 const $ = s => document.querySelector(s);
