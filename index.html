@@ -20,6 +20,7 @@ input[type=range]{width:100%;height:32px;accent-color:#c99a45}
 #tutamak i{width:64px;height:6px;border-radius:3px;background:#c99a45}
 #panel{flex:0 0 auto}body.kapali #panel,body.kapali #sekmeler{display:none}
 details{border:1px solid #2a2d35;border-radius:10px;margin:8px 0;padding:0 8px}summary{padding:12px 4px;color:#d8b36a}
+select{width:100%;padding:12px;margin:4px 0 10px;border-radius:8px;border:0;background:#2a2d35;color:#eee;font:inherit}
 </style></head><body>
 <canvas id="sahne"></canvas>
 <div style="position:fixed;top:6px;right:6px"><button id="yakin">Yüz</button><button id="uzak">Tüm beden</button></div>
@@ -28,6 +29,7 @@ details{border:1px solid #2a2d35;border-radius:10px;margin:8px 0;padding:0 8px}s
 <nav id="gruplar"></nav>
 <nav id="sekmeler"></nav>
 <div id="panel"></div>
+<input id="bvh" type="file" accept=".bvh" hidden>
 <input id="dosya" type="file" accept=".json" hidden>
 <script>
 const hataYaz = m => document.getElementById('durum').textContent = 'HATA: ' + m;
@@ -35,5 +37,5 @@ addEventListener('error', e => hataYaz(e.message || 'dosya yüklenemedi: ' + (e.
 addEventListener('unhandledrejection', e => hataYaz(e.reason));
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./js/atolye.js?v=32"></script>
+<script type="module" src="./js/atolye.js?v=33"></script>
 </body></html>
