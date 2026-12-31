@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=30';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=30';
-import { agKur } from './ag.js?v=30';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=30';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=30';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=31';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=31';
+import { agKur } from './ag.js?v=31';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=31';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=31';
 
-import { kasHazirla, kasUygula } from './kas.js?v=30';
+import { kasHazirla, kasUygula } from './kas.js?v=31';
 
-import { sikla } from './sikla.js?v=30';
+import { sikla } from './sikla.js?v=31';
 
-import { mankenYap } from './manken.js?v=30';
+import { mankenYap } from './manken.js?v=31';
 
 // Sürgü kayarken hafif önizleme; parmak kalkınca tam ayrıntı bir kez kurulur
 let surukle = false, hafif = false;
@@ -19,7 +19,7 @@ document.addEventListener('change', e => { if (e.target.type !== 'range') return
 
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './mimik.js?v=30';
+import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './mimik.js?v=31';
 const mimik = yeniMimik();
 
 const $ = s => document.querySelector(s);
@@ -118,9 +118,37 @@ function surgu([ad,etiket,min,max], hedef, degisti) {
   i.oninput = () => { hedef[ad] = +i.value; s.textContent = i.value; degisti(); };
   l.append(etiket, s, i); $('#panel').append(l);
 }
+// Sekme düzeni: yeni bir sekme eklemek için adını ilgili gruba yazmak yeterli.
+// Listede olmayan bir ayar sekmesi kendiliğinden "Diğer" grubunda görünür.
+const GRUPLAR = { Beden: ['Gövde','Biçim','Oran','Kas','Yağ','Cilt'], Yüz: ['Yüz','İfade','Baş'], Savaşçı: ['Donanım','Poz'], Atölye: ['Ağ','Dosya'] };
+{ const bilinen = Object.values(GRUPLAR).flat(), diger = Object.keys(AYARLAR).filter(a => !bilinen.includes(a)); if (diger.length) GRUPLAR['Diğer'] = diger; }
+const sonSekme = {}, acikBolum = new Set();
+let cizilen = null;
+const grupAdi = () => Object.keys(GRUPLAR).find(g => GRUPLAR[g].includes(sekme));
+function sekmeSec(ad) { sekme = ad; sonSekme[grupAdi()] = ad; panel(); agGuncelle(); if (ad === 'Yüz' || ad === 'İfade') $('#yakin').click(); }
+function menu() {
+  const yap = (yer, ad, secili, tikla) => { const b = document.createElement('button'); b.textContent = ad; b.onclick = tikla; b.classList.toggle('secili', secili); $(yer).append(b); return b; };
+  $('#gruplar').innerHTML = $('#sekmeler').innerHTML = '';
+  for (const g in GRUPLAR) yap('#gruplar', g, g === grupAdi(), () => sekmeSec(sonSekme[g] ?? GRUPLAR[g][0]));
+  yap('#gruplar', document.body.classList.contains('genis') ? '▼' : '▲', false, () => { document.body.classList.toggle('genis'); menu(); }).id = 'boy';
+  for (const ad of GRUPLAR[grupAdi()]) yap('#sekmeler', ad, ad === sekme, () => sekmeSec(ad));
+}
+// Açılır bölüm: içinde oluşturulan her şey başlığın altına toplanır
+function katla(baslik, ciz) {
+  const d = document.createElement('details'), s = document.createElement('summary'), once = $('#panel').children.length;
+  s.textContent = baslik; d.append(s); ciz();
+  d.append(...[...$('#panel').children].slice(once));
+  const k = sekme + baslik; d.open = acikBolum.has(k); d.ontoggle = () => d.open ? acikBolum.add(k) : acikBolum.delete(k);
+  $('#panel').append(d);
+}
 function panel() {
+  const kaydirma = cizilen === sekme ? $('#panel').scrollTop : 0;
+  menu();
   $('#panel').innerHTML = '';
-  for (const b of $('#sekmeler').children) b.classList.toggle('secili', b.textContent === sekme);
+  icerik();
+  $('#panel').scrollTop = kaydirma; cizilen = sekme;
+}
+function icerik() {
   if (sekme === 'Gövde') ['Erkek','Kadın'].forEach((ad, c) => {
     dugme(ad, () => { cinsiyetSec(ayar, c); kur(); panel(); });
     $('#panel').lastChild.classList.toggle('secili', ayar.cinsiyet === c);
@@ -142,15 +170,24 @@ function panel() {
       $('#panel').lastChild.classList.toggle('secili', mimik[ad]);
     }
     if (ayar.siklik >= 2) { const n = document.createElement('p'); n.textContent = 'İfadeler en yüksek üçgen yoğunluğunda kapalıdır (bellek).'; $('#panel').append(n); }
-    for (const a of [...EK_SURGULER, ...AU.map(([k,e]) => [k,e,0,100])]) surgu(a, mimik, uygula);
+    const au = (...k) => () => AU.filter(a => k.includes(a[0])).forEach(([ad,e]) => surgu([ad,e,0,100], mimik, uygula));
+    katla('Bakış ve simetri', () => EK_SURGULER.forEach(a => surgu(a, mimik, uygula)));
+    katla('Göz ve kaş', au('au1','au2','au4','kas','au5','au7','au45'));
+    katla('Ağız ve çene', au('au10','au12','au14','au15','au16','au20','au18','au22','disa','au24','au25','yanAra','au26'));
+    katla('Burun ve boyun', au('au9','au9b','burunAsagi','au38','au21'));
   }
   if (sekme === 'Yüz') {
     dugme('Göktürk yüzü', () => { Object.assign(ayar, GOKTURK_YUZ); kur(); panel(); bildir('Göktürk yüzü uygulandı (tasarım yorumu)'); });
     dugme('Yüzü sıfırla', () => { for (const [ad,,,,v] of AYARLAR['Yüz']) ayar[ad] = v; kur(); panel(); });
   }
-  if (AYARLAR[sekme]) AYARLAR[sekme].filter(a => a[0] !== 'gogusB' || ayar.cinsiyet).forEach(a => surgu(a, ayar, yenile));
+  if (sekme === 'Yüz') {
+    const bolum = { 'Göz': /^yGoz|^yPinar|^yKapak/, 'Kaş ve alın': /^yKas|^yAlin/, 'Burun': /^yKemer|^yBurun/, 'Ağız ve dudak': /^yAgiz|Dudak|^yAyY/, 'Yanak, çene, kulak': /^yElmacik|^yYanak|^yCene|^yKulak/, 'Simetri': /^yAsim/ };
+    for (const [ad, desen] of Object.entries(bolum)) katla(ad, () => AYARLAR['Yüz'].filter(a => desen.test(a[0])).forEach(a => surgu(a, ayar, yenile)));
+  }
+  else if (AYARLAR[sekme]) AYARLAR[sekme].filter(a => a[0] !== 'gogusB' || ayar.cinsiyet).forEach(a => surgu(a, ayar, yenile));
   else if (sekme === 'Poz') {
     POZLAR.forEach(a => surgu(a, poz, pozUygula));
+  } else if (sekme === 'Donanım') {
     const baslik = document.createElement('p'); baslik.textContent = 'Göktürk donanımı (kodla üretilir)'; $('#panel').append(baslik);
     for (const [ad, etiket] of PARCALAR.filter(a => !karakter.cocuk || a[0] === 'giysi')) {
       dugme(etiket, () => { ekipman[ad] = !ekipman[ad]; kur(); panel(); });
@@ -227,7 +264,6 @@ tuval.addEventListener('pointerup', e => {
   secili = v; aktif = null; agGuncelle(); panel();
 });
 $('#dosya').onchange = async e => { try { yukle(JSON.parse(await e.target.files[0].text())); bildir('Dosya açıldı'); } catch { bildir('Geçersiz dosya'); } e.target.value = ''; };
-for (const ad of ['Gövde','Cilt','Biçim','Yağ','Yüz','İfade','Kas','Baş','Oran','Poz','Ağ','Dosya']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => { sekme = ad; panel(); agGuncelle(); if (ad === 'Yüz') $('#yakin').click(); }; $('#sekmeler').append(b); }
 function boyutla() { const c = cizici.domElement, w = c.clientWidth, h = c.clientHeight; cizici.setSize(w, h, false); kamera.aspect = w/h; kamera.updateProjectionMatrix(); }
 new ResizeObserver(boyutla).observe($('#sahne'));
 await dokuHazirla(ayar);
