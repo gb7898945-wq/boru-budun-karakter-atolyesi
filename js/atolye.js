@@ -350,3 +350,7 @@ const tutamakGuncelle = H.ikTutamak(sahne, cizici.domElement, kamera, kontrol, (
 $('#bvh').onchange = async e => { try { const n = H.bvhAktar(karakter, await e.target.files[0].text()); H.durum.a = 'BVH dosyası'; H.durum.anim = true; H.durum.ik = false; H.sifirlaAnim(); panel(); bildir(n + ' kemik aktarıldı'); } catch (h) { bildir('BVH açılamadı: ' + h.message); } e.target.value = ''; };
 const saat = new THREE.Clock();
 cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
+
+// Performans ölçümü (FPS düğmesi)
+import { olcumKur } from './olcum.js?v=34';
+olcumKur(cizici);
