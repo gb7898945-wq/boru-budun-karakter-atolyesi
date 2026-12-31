@@ -260,10 +260,10 @@ function icerik() {
   } else if (sekme === 'Donanım') {
     const baslik = document.createElement('p'); baslik.textContent = 'Göktürk donanımı (kodla üretilir)'; $('#panel').append(baslik);
     for (const [ad, etiket] of PARCALAR.filter(a => !karakter.cocuk || a[0] === 'giysi')) {
-      dugme(etiket, () => { ekipman[ad] = !ekipman[ad]; kur(); panel(); });
+      dugme(etiket, () => { ekipman[ad] = !ekipman[ad]; const tek = { giysi:['tunik','kaftan'], tunik:['giysi','kaftan'], kaftan:['giysi','tunik'] }; if (ekipman[ad]) for (const d of tek[ad] ?? []) ekipman[d] = false; kur(); panel(); });
       $('#panel').lastChild.classList.toggle('secili', !!ekipman[ad]);
     }
-    dugme('Tümünü kuşan', () => { for (const [ad] of PARCALAR) ekipman[ad] = true; kur(); panel(); });
+    dugme('Tümünü kuşan', () => { for (const [ad] of PARCALAR) ekipman[ad] = ad !== 'giysi' && ad !== 'tunik'; kur(); panel(); });
     dugme('Yeni desen üret', () => { ekipman.tohum = 1 + Math.floor(Math.random()*999999); kur(); bildir('Desen no: ' + ekipman.tohum); });
   } else if (sekme === 'Ağ') agPaneli();
   else {

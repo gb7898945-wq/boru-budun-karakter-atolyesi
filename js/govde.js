@@ -406,7 +406,9 @@ export function karakterOlustur(ayar) {
   const yari = new Array(48).fill(0);
   for (const v of W) { const i = (Math.round(Math.atan2(v.x, v.z-belZ)/(Math.PI*2)*48)+48)%48; yari[i] = Math.max(yari[i], Math.hypot(v.x, v.z-belZ)); }
   const dolu = yari.map((u,i) => { for (let k=0;k<24;k++) { const a = Math.max(yari[(i+k)%48], yari[(i-k+48)%48]); if (a) return Math.max(u,a); } return .15; });
-  return { ayakY, boy: p.boy/100, cocuk: ayar.yas < COCUK_YASI, bebek: ayar.yas < 1, olcu: { s, bas, bel: { y: belY, z: belZ, yari: dolu } }, grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
+  return { ayakY, boy: p.boy/100, cocuk: ayar.yas < COCUK_YASI, bebek: ayar.yas < 1, olcu: { s, bas, bel: { y: belY, z: belZ, yari: dolu } }, grup, kemik: ad => kemikler[idx[ad]], iskelet,
+    oturt: (q, oku) => { const k = otur(P, q, oku); for (let i=0;i<k.length;i+=3) nokta(k[i],k[i+1],k[i+2]).toArray(k,i); return k; },
+    govdeKaynak: lod ? { vi: lodDizi(lod.vi), refs: lodDizi(lod.refs), w: lodDizi(lod.w) } : { vi: gvi }, avuc, onKol, koseler, kenar };
 }
 
 export function denetle(grup) {

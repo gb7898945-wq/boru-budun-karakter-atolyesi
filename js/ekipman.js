@@ -1,8 +1,9 @@
 // Kodla üretilen Göktürk donanımı (three.js geometrileri; hazır model dosyası yok).
 // Aynı "tohum" sayısı hep aynı parçaları üretir. Biçimler tasarım yorumudur.
 import * as THREE from 'three';
+import { modelGiydir } from './giysi.js';
 
-export const PARCALAR = [['giysi','Kıyafet göster / gizle'],['kilic','Kılıç'],['kalkan','Kalkan (kanıtı zayıf)'],['yay','Yay ve yaylık'],['sadak','Sadak ve oklar'],['migfer','Miğfer'],['kemer','Plakalı kemer']];
+export const PARCALAR = [['giysi','Kıyafet göster / gizle'],['tunik','Tunik (gerçek model)'],['kaftan','Uzun giysi (gerçek model)'],['ayakkabi','Deri ayakkabı'],['kilic','Kılıç'],['kalkan','Kalkan (kanıtı zayıf)'],['yay','Yay ve yaylık'],['sadak','Sadak ve oklar'],['migfer','Miğfer'],['kemer','Plakalı kemer']];
 
 // Kodla çizilen yüzey dokuları (dosya indirmez)
 const dokular = {};
@@ -96,7 +97,8 @@ export function ekipmanEkle(karakter, secilen) {
   karakter.grup.updateMatrixWorld(true);
   const { bas, bel, s } = karakter.olcu;
 
-  if (ekipman.giysi) giydir(karakter, mad(sec([0x8c3b2a,0x35506b,0x6e5a34,0x4d5a38]),0,.95,'kumas',9), mad(0x4a3b2c,0,.95,'kumas',9), mad(0x3a2618,0,.8,'deri',6), mad(sec([0xc2a15a,0xd8cdb0]),0,.8,'kumas',4));
+  modelGiydir(karakter, ekipman);
+  if (ekipman.giysi && !ekipman.tunik && !ekipman.kaftan) giydir(karakter, mad(sec([0x8c3b2a,0x35506b,0x6e5a34,0x4d5a38]),0,.95,'kumas',9), mad(0x4a3b2c,0,.95,'kumas',9), mad(0x3a2618,0,.8,'deri',6), mad(sec([0xc2a15a,0xd8cdb0]),0,.8,'kumas',4));
   if (ekipman.kilic) { // düz, tek ağızlı kılıç; sağ ele sabit (parmak kavraması yok)
     const g = grup('elSag'), a = karakter.avuc; g.position.copy(a);
     const boy = ara(.68,.8), en = ara(.032,.042);
