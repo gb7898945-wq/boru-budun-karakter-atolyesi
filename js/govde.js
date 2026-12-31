@@ -5,21 +5,25 @@ import * as THREE from 'three';
 const OLCULER = [['oBoyun','Boyun çevresi','neck-circ'],['oOmuz','Omuz açıklığı','shoulder-dist'],['oOnGogus','Göğüs ön genişliği','frontchest-dist'],['oGogus','Göğüs çevresi','bust-circ'],['oGogusAlti','Göğüs altı (kaburga)','underbust-circ'],['oBel','Bel çevresi','waist-circ'],['oKalca','Kalça çevresi','hips-circ'],['oSirtBoyu','Sırt boyu (ense → bel)','napetowaist-dist'],['oBelKalca','Bel → kalça arası','waisttohip-dist'],['oPazu','Pazu çevresi','upperarm-circ'],['oBilek','El bileği','wrist-circ'],['oUyluk','Uyluk çevresi','thigh-circ'],['oDiz','Diz çevresi','knee-circ'],['oBaldir','Baldır çevresi','calf-circ'],['oAyakBilegi','Ayak bileği','ankle-circ']];
 
 // Yüz biçim hedefleri (MakeHuman CC0, yuz.bin): [ayar, etiket, hedef, eksi ucu, artı ucu]; 50 = değişiklik yok
-const YUZ = [['yGozBoy','Göz boyutu','eyes/eye-scale','decr','incr'],['yGozAcik','Göz açıklığı','eyes/eye-height2','decr','incr'],['yGozAra','Gözler arası','eyes/eye-trans','in','out'],['yGozUc','Göz dış ucu (aşağı ↔ yukarı)','eyes/eye-corner2','down','up'],['yPinar','Göz pınarı kıvrımı','eyes/eye-epicanthus','out','in'],['yKapak','Göz kapağı kıvrımı','eyes/eye-eyefold','concave','convex'],['yKasAci','Kaş eğimi','eyebrows/eyebrows-angle','down','up'],['yKasYuk','Kaş yüksekliği','eyebrows/eyebrows-trans','down','up'],['yElmacik','Elmacık kemiği','cheek/cheek-bones','decr','incr'],['yYanak','Yanak dolgunluğu','cheek/cheek-volume','decr','incr'],['yKemer','Burun kemeri','nose/nose-hump','decr','incr'],['yBurunUc','Burun ucu (aşağı ↔ yukarı)','nose/nose-point','down','up'],['yBurunKanat','Burun kanadı genişliği','nose/nose-flaring','decr','incr'],['yBurunSirt','Burun sırtı genişliği','nose/nose-width1','decr','incr'],['yAgizGen','Ağız genişliği','mouth/mouth-scale-horiz','decr','incr'],['yUstDudak','Üst dudak dolgunluğu','mouth/mouth-upperlip-volume','decr','incr'],['yAltDudak','Alt dudak dolgunluğu','mouth/mouth-lowerlip-volume','decr','incr'],['yAgizKose','Ağız köşeleri (aşağı ↔ yukarı)','mouth/mouth-angles','down','up'],['yCeneBoy','Çene yüksekliği','chin/chin-height','decr','incr'],['yCeneOn','Çene çıkıklığı','chin/chin-prominent','decr','incr'],['yCeneKemik','Çene kemiği','chin/chin-bones','decr','incr'],['yAlin','Alın yüksekliği','forehead/forehead-scale-vert','decr','incr'],['yKulak','Kulak boyutu','ears/ear-scale','decr','incr']];
+const YUZ = [['yAyYayi','Üst dudak yayı','mouth/mouth-cupidsbow','decr','incr'],['yUstDudakY','Üst dudak yüksekliği','mouth/mouth-upperlip-height','decr','incr'],['yAltDudakY','Alt dudak yüksekliği','mouth/mouth-lowerlip-height','decr','incr'],['yGozBoy','Göz boyutu','eyes/eye-scale','decr','incr'],['yGozAcik','Göz açıklığı','eyes/eye-height2','decr','incr'],['yGozAra','Gözler arası','eyes/eye-trans','in','out'],['yGozUc','Göz dış ucu (aşağı ↔ yukarı)','eyes/eye-corner2','down','up'],['yPinar','Göz pınarı kıvrımı','eyes/eye-epicanthus','out','in'],['yKapak','Göz kapağı kıvrımı','eyes/eye-eyefold','concave','convex'],['yKasAci','Kaş eğimi','eyebrows/eyebrows-angle','down','up'],['yKasYuk','Kaş yüksekliği','eyebrows/eyebrows-trans','down','up'],['yElmacik','Elmacık kemiği','cheek/cheek-bones','decr','incr'],['yYanak','Yanak dolgunluğu','cheek/cheek-volume','decr','incr'],['yKemer','Burun kemeri','nose/nose-hump','decr','incr'],['yBurunUc','Burun ucu (aşağı ↔ yukarı)','nose/nose-point','down','up'],['yBurunKanat','Burun kanadı genişliği','nose/nose-flaring','decr','incr'],['yBurunSirt','Burun sırtı genişliği','nose/nose-width1','decr','incr'],['yAgizGen','Ağız genişliği','mouth/mouth-scale-horiz','decr','incr'],['yUstDudak','Üst dudak dolgunluğu','mouth/mouth-upperlip-volume','decr','incr'],['yAltDudak','Alt dudak dolgunluğu','mouth/mouth-lowerlip-volume','decr','incr'],['yAgizKose','Ağız köşeleri (aşağı ↔ yukarı)','mouth/mouth-angles','down','up'],['yCeneBoy','Çene yüksekliği','chin/chin-height','decr','incr'],['yCeneOn','Çene çıkıklığı','chin/chin-prominent','decr','incr'],['yCeneKemik','Çene kemiği','chin/chin-bones','decr','incr'],['yAlin','Alın yüksekliği','forehead/forehead-scale-vert','decr','incr'],['yKulak','Kulak boyutu','ears/ear-scale','decr','incr']];
 
 // Vücut oranı hedefleri (MakeHuman CC0); 50 = değişiklik yok
 const ORANLAR = [['pV','V gövde (dar ↔ geniş omuz)','torso/torso-vshape'],['pGovdeD','Gövde derinliği','torso/torso-scale-depth'],['pKalcaD','Kalça derinliği','hip/hip-scale-depth'],['pBoyunB','Boyun boyu','measure/measure-neck-height'],['pPazuB','Üst kol boyu','measure/measure-upperarm-length'],['pOnKolB','Ön kol boyu','measure/measure-lowerarm-length'],['pUylukB','Uyluk boyu','measure/measure-upperleg-height'],['pBaldirB','Baldır boyu','measure/measure-lowerleg-height']];
 
+// Bölgesel yağ (MakeHuman CC0); 50 = değişiklik yok
+const YAGLAR = [['yagPazu','Üst kol yağı','upperarm'],['yagOnKol','Ön kol yağı','lowerarm'],['yagUyluk','Uyluk yağı','upperleg'],['yagBaldir','Baldır yağı','lowerleg']];
+
 export const AYARLAR = {
   'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',1/12,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
-  'Yüz': YUZ.map(([ad,etiket]) => [ad,etiket,0,100,50]),
+  'Yüz': [...YUZ.map(([ad,etiket]) => [ad,etiket,0,100,50]), ['yAsim','Doğal asimetri (0 = simetrik)',0,100,0]],
   'Cilt': [['tenTon','Ten tonu (koyu ↔ açık)',0,100,50],['tenSicak','Ten sıcaklığı',0,100,50],['tenMat','Cilt parlaklığı ↔ matlığı',0,100,50]],
-  'Kas': [['kTum','Tüm kaslar',0,100,50],['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
+  'Yağ': YAGLAR.map(([ad,etiket]) => [ad,etiket,0,100,50]),
+  'Kas': [['kTanim','Kas belirginliği',0,100,0],['kTum','Tüm kaslar',0,100,50],['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
   'Biçim': [['oKarin','Karın çıkıklığı',0,100,50], ...OLCULER.map(([ad,etiket]) => [ad,etiket,0,100,50])],
   'Oran': [['pTip','Oran tipi (sıra dışı ↔ ideal)',0,100,50], ...ORANLAR.map(([ad,etiket]) => [ad,etiket,0,100,50]), ['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
-export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 1, siklik: 0, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
+export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 0, siklik: 0, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
 // Cinsiyet değişince, elle değiştirilmemiş ayarlar o cinsiyetin varsayılanına geçer (0 erkek, 1 kadın)
 const CINS_VARSAYILAN = [{ boy:175, kilo:35, kas:65, sac:2 }, { boy:165, kilo:35, kas:40, sac:3 }];
 export function cinsiyetSec(p, c) {
@@ -27,7 +31,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=27'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=30'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -72,6 +76,13 @@ function dokuTemizle(p) {
 
 // Deri + iç giysi (slip ve kadında göğüs bandı, temel ağın koordinatlarına göre boyanır, bedenle birlikte kayar)
 const ten = new THREE.MeshStandardMaterial({ roughness: .62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+// Gözenek dokusu: kodla üretilen küçük kabartma (dosya indirmez)
+{
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#808080'; x.fillRect(0,0,256,256);
+  for (let i=0, t=1; i<14000; i++) { t = (t*48271) % 2147483647; const u = t % 256; t = (t*48271) % 2147483647; const v = t % 256; x.fillStyle = i%3 ? 'rgba(40,40,40,.5)' : 'rgba(210,210,210,.4)'; x.fillRect(u, v, 2, 2); }
+  ten.bumpMap = new THREE.CanvasTexture(c); ten.bumpMap.wrapS = ten.bumpMap.wrapT = THREE.RepeatWrapping; ten.bumpMap.repeat.set(9,9); ten.bumpScale = .6;
+}
 const ustGiysi = { value: 0 };
 ten.onBeforeCompile = s => {
   s.uniforms.ustGiysi = ustGiysi;
@@ -189,6 +200,10 @@ function bicimle(p) {
   // Oranlar
   for (const [ad,, hedef] of ORANLAR) ekle(`oran/${hedef}-${b(ad) > 0 ? 'incr' : 'decr'}`, Math.abs(b(ad)));
   ekle(`oran/${p.cinsiyet ? 'female' : 'male'}-${b('pTip') > 0 ? 'ideal' : 'uncommon'}`, Math.abs(b('pTip')));
+  // Bölgesel yağ ve kas belirginliği
+  for (const [ad,, hedef] of YAGLAR) ekle(`yag/${hedef}-${b(ad) > 0 ? 'incr' : 'decr'}`, Math.abs(b(ad)));
+  ekle(`yag/tanim-${p.cinsiyet ? 'female' : 'male'}`, p.kTanim/100 * .8);
+  ekle('yuz/asimetri', p.yAsim/100);
   // Yüz
   for (const [ad,, hedef, eksi, arti] of YUZ) ekle(`yuz/${hedef}-${b(ad) > 0 ? arti : eksi}`, Math.abs(b(ad)));
   // Bel: gövde çevresinde yumuşak daraltma/genişletme (kollar dışarıda kalır)
@@ -227,7 +242,7 @@ function cocukAyari(p) {
   const [a,x] = BOY_EGRI[i-1], [b,y] = BOY_EGRI[i], h = x + (y-x)*Math.max(0, p.yas-a)/(b-a), v = varsayilan();
   return { ...v, cinsiyet: p.cinsiyet, ayrinti: p.ayrinti, siklik: p.siklik, tenTon: p.tenTon, tenSicak: p.tenSicak, tenMat: p.tenMat, yas: p.yas, koken: p.koken, kilo: p.kilo, kas: 50, sac: p.yas < .5 ? 0 : p.sac, boy: p.boy*h/176,
     // çocukta da düzenlenebilenler: baş, gövde, kol, bacak, el, ayak, yüz
-    ...Object.fromEntries(['yuz','govde','kol','bacak','el','ayak', ...YUZ.map(a => a[0])].map(k => [k, p[k]])),
+    ...Object.fromEntries(['yuz','govde','kol','bacak','el','ayak','yAsim', ...YUZ.map(a => a[0])].map(k => [k, p[k]])),
     bas: Math.min(118, p.bas + Math.max(0, 1-p.yas)*12) }; // küçük bebekte baş bedene göre büyük
 }
 
@@ -249,6 +264,15 @@ export function karakterOlustur(ayar) {
     const b = new THREE.Bone(); b.name = ad; dunya[ad] = eklem(ad); b.position.copy(dunya[ad]);
     if (ana) { b.position.sub(dunya[ana]); kemikler[idx[ana]].add(b); }
     idx[ad] = kemikler.length; kemikler.push(b);
+  }
+  { // göz kemikleri: her göz küresinin ortasında
+    const k = otur(P, J.parca.goz, dizi);
+    for (const [ad, yan] of [['gozSol',1], ['gozSag',-1]]) {
+      const o = [0,0,0]; let n = 0;
+      for (let i=0;i<k.length;i+=3) if (k[i]*yan > 0) { o[0]+=k[i]; o[1]+=k[i+1]; o[2]+=k[i+2]; n++; }
+      const b = new THREE.Bone(); b.name = ad; dunya[ad] = nokta(o[0]/n, o[1]/n, o[2]/n); b.position.copy(dunya[ad]).sub(dunya.bas);
+      kemikler[idx.bas].add(b); idx[ad] = kemikler.length; kemikler.push(b);
+    }
   }
   grup.add(kemikler[0]); grup.updateMatrixWorld(true);
   const iskelet = new THREE.Skeleton(kemikler);
@@ -302,6 +326,32 @@ export function karakterOlustur(ayar) {
     const q = J.parca[ad], k = otur(P, q, dizi);
     for (let i=0;i<k.length;i+=3) nokta(k[i],k[i+1],k[i+2]).toArray(k,i);
     ekle(ad, q, k, MALZEME[ad]);
+  }
+
+  { // gözleri kendi kemiklerine bağla
+    const goz = grup.getObjectByName('goz').geometry, n = goz.attributes.position.count, si = new Uint16Array(n*4), sw = new Float32Array(n*4);
+    for (let i=0;i<n;i++) { si[i*4] = idx[goz.attributes.position.getX(i) > 0 ? 'gozSol' : 'gozSag']; sw[i*4] = 1; }
+    goz.setAttribute('skinIndex', new THREE.BufferAttribute(si,4)); goz.setAttribute('skinWeight', new THREE.BufferAttribute(sw,4));
+  }
+
+  // İfade hedefleri: geçici öznitelik olarak eklenir (sıklaştırma ile birlikte bölünür). En yüksek yoğunlukta bellek için atlanır.
+  if (p.siklik < 2) {
+    const ags = [['govde', lod ?? null], ...['goz','kas','kirpik'].map(a => [a, J.parca[a]])];
+    for (const anahtar in Y) {
+      if (!anahtar.startsWith('mimik/')) continue;
+      const D = new Float32Array(TABAN.length), [ix, val, k] = Y[anahtar], i = new Uint16Array(YBIN, ix[1], ix[2]), d = new Int16Array(YBIN, val[1], val[2]);
+      for (let n=0;n<i.length;n++) for (let e=0;e<3;e++) D[i[n]*3+e] = d[n*3+e]*k*olcek;
+      for (const [ad, q] of ags) {
+        let f;
+        if (!q) { f = new Float32Array(gvi.length*3); gvi.forEach((v,n) => f.set(D.subarray(v*3,v*3+3), n*3)); }
+        else {
+          const oku = q === lod ? lodDizi : dizi, r = oku(q.refs), w = oku(q.w), vi = oku(q.vi); f = new Float32Array(vi.length*3);
+          vi.forEach((v,n) => { for (let e=0;e<3;e++) f[n*3+e] = D[r[v*3]*3+e]*w[v*3] + D[r[v*3+1]*3+e]*w[v*3+1] + D[r[v*3+2]*3+e]*w[v*3+2]; });
+        }
+        const g = grup.getObjectByName(ad).geometry;
+        if (f.some(x => Math.abs(x) > 1e-5)) g.setAttribute('yz_'+anahtar.slice(6), new THREE.BufferAttribute(f,3));
+      }
+    }
   }
 
   // Ekipman için avuç ve ön kol ortası (kemiğe göre)

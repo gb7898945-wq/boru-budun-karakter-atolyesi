@@ -43,6 +43,7 @@ export function mankenYap(karakter) {
   const m = new THREE.SkinnedMesh(mankenG, new THREE.MeshStandardMaterial({ color: 0x7d8794, roughness: .9 }));
   m.name = 'manken'; m.frustumCulled = false; karakter.grup.add(m); m.bind(karakter.iskelet, govde.bindMatrix);
 
+  for (const a of Object.keys(mankenG.attributes)) if (a.startsWith('yz_')) mankenG.deleteAttribute(a);
   const g = govde.geometry.index.array, kenar = [];
   for (let t=0;t<g.length;t+=3) kenar.push(g[t],g[t+1], g[t+1],g[t+2], g[t+2],g[t]);
   karakter.kenar = kenar; karakter.koseler = null;
