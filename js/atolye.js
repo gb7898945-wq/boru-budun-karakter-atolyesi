@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=32';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=32';
-import { agKur } from './ag.js?v=32';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=32';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=32';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=33';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=33';
+import { agKur } from './ag.js?v=33';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=33';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=33';
 
-import { kasHazirla, kasUygula } from './kas.js?v=32';
+import { kasHazirla, kasUygula } from './kas.js?v=33';
 
-import { sikla } from './sikla.js?v=32';
+import { sikla } from './sikla.js?v=33';
 
-import { mankenYap } from './manken.js?v=32';
+import { mankenYap } from './manken.js?v=33';
 
 // Sürgü kayarken hafif önizleme; parmak kalkınca tam ayrıntı bir kez kurulur
 let surukle = false, hafif = false;
@@ -19,8 +19,11 @@ document.addEventListener('change', e => { if (e.target.type !== 'range') return
 
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './mimik.js?v=32';
+import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './mimik.js?v=33';
 const mimik = yeniMimik();
+
+import * as H from './hareket.js?v=33';
+import { isiHaritasi } from './boya.js?v=33';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -47,6 +50,8 @@ let ekipman = { tohum: 1 }, karakter, sekme = 'Gövde', bekliyor = false;
 
 function pozUygula() {
   const r = k => THREE.MathUtils.degToRad(poz[k]), K = karakter.kemik;
+  karakter.iskelet.bones.forEach(b => { if (!/^goz/.test(b.name)) b.quaternion.identity(); });
+  K('kalca').position.copy(K('kalca').userData.ilk ??= K('kalca').position.clone());
   for (const [s,y] of [['Sol',1],['Sag',-1]]) {
     K('ustKol'+s).rotation.z = y*r('kolKaldir');
     K('onKol'+s).rotation.x = -r('dirsek');
@@ -63,6 +68,7 @@ function pozUygula() {
     const kalcaY = karakter.kemik('uylukSol').getWorldPosition(new THREE.Vector3()).y;
     karakter.grup.position.y = -(kalcaY - .05) * otur**2;
   }
+  if (ayar.yas >= 1) H.sabitUygula(karakter);
   agGuncelle();
 }
 let sonBoy = 1.75;
@@ -86,7 +92,7 @@ function kur() {
     karakter.iskelet.dispose();
   }
   karakter = karakterOlustur(surukle && !aktif ? { ...ayar, ayrinti: Math.max(ayar.ayrinti, 1) } : ayar);
-  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (!karakter.cocuk && !surukle) kasHazirla(karakter); if (!surukle) yuzHazirla(karakter, !ayar.siklik); hafif = surukle; sahne.add(karakter.grup); pozUygula(); cerceve();
+  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (!karakter.cocuk && !surukle) kasHazirla(karakter); if (!surukle) yuzHazirla(karakter, !ayar.siklik); hafif = surukle; sahne.add(karakter.grup); H.durum.hedef = null; H.sifirlaAnim(); pozUygula(); cerceve(); isiGuncelle();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
 const bildir = m => { $('#durum').textContent = m; };
@@ -120,12 +126,15 @@ function surgu([ad,etiket,min,max], hedef, degisti) {
 }
 // Sekme düzeni: yeni bir sekme eklemek için adını ilgili gruba yazmak yeterli.
 // Listede olmayan bir ayar sekmesi kendiliğinden "Diğer" grubunda görünür.
-const GRUPLAR = { Beden: ['Gövde','Biçim','Oran','Kas','Yağ','Cilt'], Yüz: ['Yüz','İfade','Baş'], Savaşçı: ['Donanım','Poz'], Atölye: ['Ağ','Dosya'] };
+const GRUPLAR = { Beden: ['Gövde','Biçim','Oran','Kas','Yağ','Cilt'], Yüz: ['Yüz','İfade','Baş'], Savaşçı: ['Donanım'], Hareket: ['Poz','FK','IK','El','Animasyon','Ağırlık'], Atölye: ['Ağ','Dosya'] };
 { const bilinen = Object.values(GRUPLAR).flat(), diger = Object.keys(AYARLAR).filter(a => !bilinen.includes(a)); if (diger.length) GRUPLAR['Diğer'] = diger; }
 const sonSekme = {}, acikBolum = new Set();
 let cizilen = null;
 const grupAdi = () => Object.keys(GRUPLAR).find(g => GRUPLAR[g].includes(sekme));
-function sekmeSec(ad) { if (document.body.classList.contains('kapali')) panelBoyu(acikBoy); sekme = ad; sonSekme[grupAdi()] = ad; panel(); agGuncelle(); if (ad === 'Yüz' || ad === 'İfade') $('#yakin').click(); }
+let boyaKemik = 'onKolSol';
+const boyaDurum = { m: 50, cap: 30 };
+function isiGuncelle() { if (karakter) isiHaritasi(karakter, sekme === 'Ağırlık' && !karakter.cocuk ? boyaKemik : null); }
+function sekmeSec(ad) { if (document.body.classList.contains('kapali')) panelBoyu(acikBoy); sekme = ad; sonSekme[grupAdi()] = ad; panel(); agGuncelle(); isiGuncelle(); if (ad === 'Yüz' || ad === 'İfade') $('#yakin').click(); }
 function menu() {
   const yap = (yer, ad, secili, tikla) => { const b = document.createElement('button'); b.textContent = ad; b.onclick = tikla; b.classList.toggle('secili', secili); $(yer).append(b); return b; };
   $('#gruplar').innerHTML = $('#sekmeler').innerHTML = '';
@@ -165,7 +174,51 @@ function panel() {
   icerik();
   $('#panel').scrollTop = kaydirma; cizilen = sekme;
 }
+function secim(liste, deger, degisti) {
+  const s = document.createElement('select');
+  for (const [v,e] of liste) s.add(new Option(e, v, false, v === deger));
+  s.onchange = () => degisti(s.value); $('#panel').append(s);
+}
+function yazi(metin) { const p = document.createElement('p'); p.textContent = metin; $('#panel').append(p); }
+function anahtar(etiket, acik, tikla) { dugme(etiket, () => { tikla(); panel(); }); $('#panel').lastChild.classList.toggle('secili', acik); }
+function hareketPaneli() {
+  const D = H.durum;
+  if (sekme === 'FK') {
+    secim(H.FK_KEMIKLER, D.secili, v => { D.secili = v; panel(); });
+    const a = D.fk[D.secili] ?? [0,0,0], d = { x: a[0], y: a[1], z: a[2] };
+    for (const [k,e] of [['x','Öne / arkaya'],['y','Kendi ekseninde'],['z','Yana']]) surgu([k,e,-150,150], d, () => { D.fk[D.secili] = [d.x,d.y,d.z]; pozUygula(); });
+    dugme('FK sıfırla', () => { D.fk = {}; pozUygula(); panel(); });
+  } else if (sekme === 'IK') {
+    anahtar('IK tutamakları', D.ik, () => { D.ik = !D.ik; D.anim = false; D.hedef = null; pozUygula(); });
+    anahtar('Ayaklar zemine otursun', D.zemin, () => { D.zemin = !D.zemin; pozUygula(); });
+    dugme('IK sıfırla', () => { D.hedef = null; pozUygula(); });
+    yazi('Sarı küreleri parmağınla sürükle: eller ve ayaklar. Mavi küre kalçayı (tüm gövdeyi) taşır.');
+  } else if (sekme === 'El') {
+    for (const [ad, deger] of Object.entries(H.EL_HAZIR)) dugme(ad, () => { D.el = { Sol: [...deger], Sag: [...deger] }; pozUygula(); panel(); });
+    for (const [t, e] of [['Sol','Sol el'],['Sag','Sağ el']]) katla(e, () => ['Baş parmak','İşaret','Orta','Yüzük','Serçe'].forEach((ad,i) => surgu([i,ad,0,100], D.el[t], pozUygula)));
+    if (ayar.ayrinti) yazi('Parmaklar yalnız tam ağda (üçgen yoğunluğu 2 ve üstü) oynar.');
+  } else if (sekme === 'Animasyon') {
+    anahtar(D.anim ? 'Durdur' : 'Oynat', D.anim, () => { D.anim = !D.anim; D.ik = false; H.sifirlaAnim(); if (!D.anim) pozUygula(); });
+    anahtar('Ayaklar zemine otursun', D.zemin, () => { D.zemin = !D.zemin; });
+    const adlar = () => [...H.klipAdlari()].map(a => [a,a]);
+    yazi('Birinci hareket'); secim(adlar(), D.a, v => D.a = v);
+    yazi('İkinci hareket'); secim(adlar(), D.b, v => D.b = v);
+    surgu(['k','Harman (birinci ↔ ikinci)',0,100], D.karisim, () => {});
+    surgu(['h','Hız (%)',10,200], D.hiz, () => {});
+    dugme('BVH hareketi aktar', () => $('#bvh').click());
+  } else {
+    if (karakter.cocuk || ayar.ayrinti) return yazi('Ağırlık boyama yetişkinde, tam ağda çalışır.');
+    secim(H.FK_KEMIKLER, boyaKemik, v => { boyaKemik = v; isiGuncelle(); });
+    surgu(['m','Güç (− azalt, + artır)',-100,100], boyaDurum, () => {});
+    surgu(['cap','Fırça büyüklüğü',1,100], boyaDurum, () => {});
+    anahtar('İki taraf birlikte', aynali, () => { aynali = !aynali; });
+    dugme('Geri al', () => { ayar.boya.pop(); kur(); });
+    dugme('Boyaları sil', () => { ayar.boya = []; kur(); });
+    yazi('Modele dokun: seçili kemiğin etkisi boyanır. Kırmızı tam etki, mavi etkisiz.');
+  }
+}
 function icerik() {
+  if (['FK','IK','El','Animasyon','Ağırlık'].includes(sekme)) return hareketPaneli();
   if (sekme === 'Gövde') ['Erkek','Kadın'].forEach((ad, c) => {
     dugme(ad, () => { cinsiyetSec(ayar, c); kur(); panel(); });
     $('#panel').lastChild.classList.toggle('secili', ayar.cinsiyet === c);
@@ -273,11 +326,16 @@ let basilan = null;
 const tuval = cizici.domElement;
 tuval.addEventListener('pointerdown', e => { basilan = e.isPrimary ? [e.clientX, e.clientY] : null; });
 tuval.addEventListener('pointerup', e => {
-  if (sekme !== 'Ağ' || !basilan || Math.hypot(e.clientX - basilan[0], e.clientY - basilan[1]) > 8) return;
+  if (!['Ağ','Ağırlık'].includes(sekme) || !basilan || Math.hypot(e.clientX - basilan[0], e.clientY - basilan[1]) > 8) return;
   const k = tuval.getBoundingClientRect(), isin = new THREE.Raycaster();
   isin.setFromCamera(new THREE.Vector2((e.clientX - k.left) / k.width * 2 - 1, 1 - (e.clientY - k.top) / k.height * 2), kamera);
   const v = ag.sec(karakter, isin);
   if (v === null) return;
+  if (sekme === 'Ağırlık') {
+    if (ayar.boya.length >= 100) return bildir('En fazla 100 boya');
+    if (boyaDurum.m) { ayar.boya.push({ v, k: boyaKemik, r: .15 + boyaDurum.cap*.012, m: boyaDurum.m/100, a: aynali }); kur(); }
+    return;
+  }
   secili = v; aktif = null; agGuncelle(); panel();
 });
 $('#dosya').onchange = async e => { try { yukle(JSON.parse(await e.target.files[0].text())); bildir('Dosya açıldı'); } catch { bildir('Geçersiz dosya'); } e.target.value = ''; };
@@ -288,4 +346,7 @@ kur(); panel(); bildir('Hazır');
 try { const a = +localStorage.getItem('panelAcikBoy'), y = localStorage.getItem('panelBoyu'); if (a) acikBoy = a; panelBoyu(y === null ? acikBoy : +y); } catch { panelBoyu(acikBoy); }
 $('#yakin').onclick = () => { const b = new THREE.Vector3(); karakter.kemik('bas').getWorldPosition(b); b.y += .07; kontrol.target.copy(b); kamera.position.set(b.x+.25, b.y, b.z+.85); };
 $('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(0, 1.1, 4.2); };
-cizici.setAnimationLoop(() => { kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
+const tutamakGuncelle = H.ikTutamak(sahne, cizici.domElement, kamera, kontrol, () => {}, () => pozUygula());
+$('#bvh').onchange = async e => { try { const n = H.bvhAktar(karakter, await e.target.files[0].text()); H.durum.a = 'BVH dosyası'; H.durum.anim = true; H.durum.ik = false; H.sifirlaAnim(); panel(); bildir(n + ' kemik aktarıldı'); } catch (h) { bildir('BVH açılamadı: ' + h.message); } e.target.value = ''; };
+const saat = new THREE.Clock();
+cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });

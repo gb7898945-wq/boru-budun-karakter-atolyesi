@@ -1,3 +1,4 @@
+import { boyaUygula } from './boya.js?v=33';
 // Gerçek insan gövdesi: MakeHuman CC0 modeli (model.bin), 17 kemik, deri/göz/kaş/kirpik/saç
 import * as THREE from 'three';
 
@@ -23,7 +24,7 @@ export const AYARLAR = {
   'Biçim': [['oKarin','Karın çıkıklığı',0,100,50], ...OLCULER.map(([ad,etiket]) => [ad,etiket,0,100,50])],
   'Oran': [['pTip','Oran tipi (sıra dışı ↔ ideal)',0,100,50], ...ORANLAR.map(([ad,etiket]) => [ad,etiket,0,100,50]), ['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
 };
-export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 0, siklik: 0, duzen: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
+export const varsayilan = () => ({ cinsiyet: 0, ayrinti: 0, siklik: 0, duzen: [], boya: [], ...Object.fromEntries(Object.values(AYARLAR).flat().map(a => [a[0], a[4]])) });
 // Cinsiyet değişince, elle değiştirilmemiş ayarlar o cinsiyetin varsayılanına geçer (0 erkek, 1 kadın)
 const CINS_VARSAYILAN = [{ boy:175, kilo:35, kas:65, sac:2 }, { boy:165, kilo:35, kas:40, sac:3 }];
 export function cinsiyetSec(p, c) {
@@ -31,7 +32,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=32'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=33'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -42,6 +43,7 @@ const [K, KBIN] = await Promise.all([al('model/kas.json','json'), al('model/kas.
 const [O, OBIN] = await Promise.all([al('model/bicim.json','json'), al('model/bicim.bin','arrayBuffer')]);
 // Yüz şekilleri (MakeHuman, CC0)
 const [Y, YBIN] = await Promise.all([al('model/yuz.json','json'), al('model/yuz.bin','arrayBuffer')]);
+const EL = await al('model/el.json','json'); // parmak ağırlıkları (MakeHuman CC0)
 // Performans için hazır düşük çokgenli ağlar (MakeHuman, CC0)
 const [L, LBIN] = await Promise.all([al('model/lod.json','json'), al('model/lod.bin','arrayBuffer')]);
 const lodDizi = ([t,o,n]) => new TUR[t](LBIN, o, n);
@@ -274,6 +276,19 @@ export function karakterOlustur(ayar) {
       kemikler[idx.bas].add(b); idx[ad] = kemikler.length; kemikler.push(b);
     }
   }
+  { // parmak kemikleri: eklem yeri, o boğumun bileğe en yakın köşelerinin ortası
+    for (const t of ['Sol','Sag']) {
+      const bilek = eklem('el'+t), kok = {};
+      for (let f=1;f<=5;f++) for (let k=1;k<=3;k++) {
+        const ad = `elP${f}${k}${t}`, V = EL[ad].map(([v]) => nokta(P[v*3],P[v*3+1],P[v*3+2])).sort((a,b) => a.distanceTo(bilek) - b.distanceTo(bilek)).slice(0, Math.ceil(EL[ad].length*.25));
+        dunya[ad] = V.reduce((a,b) => a.add(b), new THREE.Vector3()).divideScalar(V.length);
+        const b = new THREE.Bone(), ana = k === 1 ? 'el'+t : `elP${f}${k-1}${t}`; b.name = ad; b.position.copy(dunya[ad]).sub(dunya[ana]);
+        kemikler[idx[ana]].add(b); idx[ad] = kemikler.length; kemikler.push(b); if (k === 1) kok[f] = dunya[ad];
+      }
+      const avucN = kok[2].clone().sub(kok[5]).cross(dunya[`elP31${t}`].clone().sub(bilek)).normalize(); if (avucN.y > 0) avucN.negate();
+      for (let f=1;f<=5;f++) { const yon = dunya[`elP${f}3${t}`].clone().sub(dunya[`elP${f}1${t}`]).normalize(), eksen = yon.cross(avucN).normalize(); for (let k=1;k<=3;k++) kemikler[idx[`elP${f}${k}${t}`]].userData.eksen = eksen; }
+    }
+  }
   grup.add(kemikler[0]); grup.updateMatrixWorld(true);
   const iskelet = new THREE.Skeleton(kemikler);
 
@@ -321,6 +336,23 @@ export function karakterOlustur(ayar) {
     koseler = gvi;
   }
 
+  const govdeAg = grup.getObjectByName('govde');
+  if (!lod) { // parmak ağırlıkları yalnız tam ağda
+    const yeri = new Map(Array.from(gvi, v => [v, []])); gvi.forEach((v,i) => yeri.get(v).push(i));
+    const ekler = new Map(); for (const [ad, L2] of Object.entries(EL)) for (const [v,w] of L2) if (yeri.has(v)) (ekler.get(v) ?? ekler.set(v, []).get(v)).push([idx[ad], w]);
+    const g = govdeAg.geometry, si = new Uint16Array(g.attributes.skinIndex.array), sw = Float32Array.from({length: si.length}, (_,n) => g.attributes.skinWeight.getComponent(Math.floor(n/4), n%4));
+    for (const [v, E2] of ekler) for (const i of yeri.get(v)) {
+      const top = Math.min(1, E2.reduce((a,b) => a+b[1], 0)), t = [];
+      for (let j=0;j<4;j++) t.push([si[i*4+j], sw[i*4+j]*(1-top)]);
+      const en = [...t, ...E2].sort((a,b) => b[1]-a[1]).slice(0,4), s2 = en.reduce((a,b) => a+b[1], 0) || 1;
+      for (let j=0;j<4;j++) { si[i*4+j] = en[j][0]; sw[i*4+j] = en[j][1]/s2; }
+    }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw,4));
+    boyaUygula(govdeAg, gvi, P, idx, p.boya);
+  } else {
+    const g = govdeAg.geometry; g.setAttribute('skinIndex', g.attributes.skinIndex.clone()); g.setAttribute('skinWeight', g.attributes.skinWeight.clone());
+  }
+
   // Göz, kaş, kirpik, saç: gövde köşelerine oturtulur
   for (const ad of ['goz','kas','kirpik', ...(p.sac >= 1 ? ['sac'+Math.round(p.sac)] : [])]) {
     const q = J.parca[ad], k = otur(P, q, dizi);
@@ -354,6 +386,7 @@ export function karakterOlustur(ayar) {
     }
   }
 
+  const ayakY = dunya.ayakSol.y;
   // Ekipman için avuç ve ön kol ortası (kemiğe göre)
   const fark = (x,y,o) => eklem(y).sub(dunya[x]).multiplyScalar(o);
   const avuc = fark('elSag','elSag',0).add(dunya.elSag.clone().sub(dunya.onKolSag).normalize().multiplyScalar(.075));
@@ -368,7 +401,7 @@ export function karakterOlustur(ayar) {
   const yari = new Array(48).fill(0);
   for (const v of W) { const i = (Math.round(Math.atan2(v.x, v.z-belZ)/(Math.PI*2)*48)+48)%48; yari[i] = Math.max(yari[i], Math.hypot(v.x, v.z-belZ)); }
   const dolu = yari.map((u,i) => { for (let k=0;k<24;k++) { const a = Math.max(yari[(i+k)%48], yari[(i-k+48)%48]); if (a) return Math.max(u,a); } return .15; });
-  return { boy: p.boy/100, cocuk: ayar.yas < COCUK_YASI, bebek: ayar.yas < 1, olcu: { s, bas, bel: { y: belY, z: belZ, yari: dolu } }, grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
+  return { ayakY, boy: p.boy/100, cocuk: ayar.yas < COCUK_YASI, bebek: ayar.yas < 1, olcu: { s, bas, bel: { y: belY, z: belZ, yari: dolu } }, grup, kemik: ad => kemikler[idx[ad]], iskelet, avuc, onKol, koseler, kenar };
 }
 
 export function denetle(grup) {

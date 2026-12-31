@@ -1,7 +1,7 @@
 // Kaydetme, yükleme, dışa aktarma
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { PARCALAR } from './ekipman.js?v=32';
-import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=32';
+import { PARCALAR } from './ekipman.js?v=33';
+import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=33';
 
 const KAYIT = 'boru-budun-karakter';
 const paket = (ayar, ekipman) => JSON.stringify({ surum: 1, ayar, ekipman }, null, 1);
@@ -20,6 +20,7 @@ export function coz(v) {
   }
   ayar.cinsiyet = Number(v?.ayar?.cinsiyet) === 1 ? 1 : 0;
   const sinir = (x, a, b) => Math.min(b, Math.max(a, Number(x) || 0));
+  if (Array.isArray(v?.ayar?.boya)) ayar.boya = v.ayar.boya.slice(0, 100).filter(d => Number.isInteger(d?.v) && d.v >= 0 && d.v < 19158 && typeof d.k === 'string' && [d.r, d.m].every(Number.isFinite)).map(d => ({ v: d.v, k: d.k, r: d.r, m: d.m, a: !!d.a }));
   if (Array.isArray(v?.ayar?.duzen)) ayar.duzen = v.ayar.duzen.slice(0, 100)
     .filter(d => Number.isInteger(d?.v) && d.v >= 0 && d.v < KOSE_SAYISI)
     .map(d => ({ v: d.v, r: sinir(d.r, .15, 2), m: sinir(d.m, -.6, .6), a: !!d.a }));
