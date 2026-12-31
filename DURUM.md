@@ -30,6 +30,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 24. Üçgen yoğunluğu sürgüsü (Ağ sekmesi, her şey) ve 0,1–75 yaş sürgüsü (çocuk hep giyinik, silahsız; 1 yaş altı oturur) — **onay bekliyor**
 - [ ] 25. Aylık yaş sürgüsü, yumuşak oturma geçişi; çocukta tam örten kalıp giysi ve baş/gövde/kol/bacak/yüz düzenleme — **onay bekliyor**
 - [ ] 26. Yaşa uygun insan modeli: çocukta ayrıntısız manken ağı (ten üçgenleri kaldırılır), ayrı kıyafet ağları ve göster/gizle, Cilt sekmesi. Yaş şekilleri MakeHuman CC0 yaş hedefleri — **onay bekliyor**
+- [ ] 27. Donma düzeltmesi: sürgü kayarken hafif önizleme, bırakınca tam ayrıntı — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
