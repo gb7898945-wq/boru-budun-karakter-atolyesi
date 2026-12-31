@@ -1,7 +1,7 @@
 // Kaydetme, yükleme, dışa aktarma
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import * as TextureUtils from 'three/addons/utils/WebGLTextureUtils.js';
-import { PARCALAR } from './ekipman.js?v=33';
+import { PARCALAR } from './ekipman.js?v=36';
 import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=33';
 
 const KAYIT = 'boru-budun-karakter';

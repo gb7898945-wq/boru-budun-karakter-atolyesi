@@ -3,8 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=33';
 import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla, dokuKur } from './govde.js?v=33';
 import { agKur } from './ag.js?v=33';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=33';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=33';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=36';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=36';
 
 import { kasHazirla, kasUygula } from './kas.js?v=33';
 

@@ -2,6 +2,7 @@
 // Aynı "tohum" sayısı hep aynı parçaları üretir. Biçimler tasarım yorumudur.
 import * as THREE from 'three';
 import { modelGiydir } from './giysi.js';
+import { soketKur } from './soket.js?v=36';
 
 export const PARCALAR = [['giysi','Kıyafet göster / gizle'],['tunik','Tunik (gerçek model)'],['kaftan','Uzun giysi (gerçek model)'],['ayakkabi','Deri ayakkabı'],['kilic','Kılıç'],['kalkan','Kalkan (kanıtı zayıf)'],['yay','Yay ve yaylık'],['sadak','Sadak ve oklar'],['migfer','Miğfer'],['kemer','Plakalı kemer']];
 
@@ -91,16 +92,14 @@ export function ekipmanEkle(karakter, secilen) {
   const ekle = (ana, geo, m, x=0,y=0,z=0) => { const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); ana.add(o); return o; };
   const kutu = (a,b,c) => new THREE.BoxGeometry(a,b,c), silindir = (a,b,h,n=12) => new THREE.CylinderGeometry(a,b,h,n), kure = a => new THREE.SphereGeometry(a,12,8);
   const boru = (noktalar, kalin) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(noktalar), 32, kalin, 7);
-  const grup = kem => { const g = new THREE.Group(); karakter.kemik(kem).add(g); return g; };
-  // Karakter koordinatında verilen yere, kemiğe bağlı grup
-  const yerlestir = (kem, x,y,z) => { const g = grup(kem); g.position.set(x,y,z).sub(karakter.kemik(kem).getWorldPosition(v3())); return g; };
   karakter.grup.updateMatrixWorld(true);
   const { bas, bel, s } = karakter.olcu;
 
   modelGiydir(karakter, ekipman);
   if (ekipman.giysi && !ekipman.tunik && !ekipman.kaftan) giydir(karakter, mad(sec([0x8c3b2a,0x35506b,0x6e5a34,0x4d5a38]),0,.95,'kumas',9), mad(0x4a3b2c,0,.95,'kumas',9), mad(0x3a2618,0,.8,'deri',6), mad(sec([0xc2a15a,0xd8cdb0]),0,.8,'kumas',4));
+  const { tak, belde } = soketKur(karakter); // kıyafetten sonra: kalınlığı ölçülür
   if (ekipman.kilic) { // düz, tek ağızlı kılıç; sağ ele sabit (parmak kavraması yok)
-    const g = grup('elSag'), a = karakter.avuc; g.position.copy(a);
+    const g = tak('sagEl');
     const boy = ara(.68,.8), en = ara(.032,.042);
     const agiz = new THREE.Shape(); // x: en, y: uzunluk
     agiz.moveTo(-en/2,0); agiz.lineTo(en/2,0); agiz.lineTo(en/2,boy-.11); agiz.quadraticCurveTo(en*.3,boy-.03,-en/2,boy); agiz.closePath();
@@ -110,31 +109,31 @@ export function ekipmanEkle(karakter, secilen) {
     ekle(g, kure(.022), susMetali, 0,0,-.072);
   }
   if (ekipman.kalkan) { // yuvarlak, ahşap, demir göbekli
-    const g = grup('onKolSol'), a = karakter.onKol, R = ara(.23,.3)*s, n = sec([8,10,12]);
-    g.position.set(a.x+.07, a.y, a.z); g.rotation.z = Math.PI/2 + .75;
+    const g = tak('solOnKol'), R = ara(.23,.3)*s, n = sec([8,10,12]);
+    g.position.x += .07; g.rotation.z = Math.PI/2 + .75;
     // silindirin -y yüzü dışa bakar
     ekle(g, silindir(R,R,.02,40), ahsap);
     ekle(g, new THREE.TorusGeometry(R,.012,8,48).rotateX(Math.PI/2), deri);
     ekle(g, new THREE.SphereGeometry(R*.24,20,8,0,Math.PI*2,Math.PI/2,Math.PI/2), demir, 0,-.01,0);
     for (let i=0;i<n;i++) { const q = i/n*Math.PI*2; ekle(g, kure(.011), susMetali, Math.cos(q)*R*.82, -.012, Math.sin(q)*R*.82); }
   }
-  // Bel çevresindeki nokta: q = 0 ön, +90° karakterin solu
-  const belde = (q, pay) => { const n = bel.yari.length, i = ((Math.round(q/(Math.PI*2)*n) % n) + n) % n, u = bel.yari[i] + pay; return v3(Math.sin(q)*u, bel.y, bel.z + Math.cos(q)*u); };
   if (ekipman.kemer) {
-    const pay = ekipman.giysi ? .022 : .006, halka = Array.from({length:48}, (_,i) => belde(i/48*Math.PI*2, pay));
-    const g = yerlestir('kalca', 0,0,0);
+    const halka = Array.from({length:48}, (_,i) => belde(i/48*Math.PI*2));
+    const g = tak('belOn'); g.position.copy(karakter.kemik('kalca').getWorldPosition(v3())).negate(); // halka karakter koordinatında çizilir
+    // merkezden dışa doğru ek uzaklık
+    const disa = (p, d) => { const u = Math.hypot(p.x, p.z - bel.z); return v3(p.x*(1+d/u), p.y, bel.z + (p.z - bel.z)*(1+d/u)); };
     ekle(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(halka, true), 96, .014, 8, true), deri);
     const n = sec([14,16,18]);
     for (let i=0;i<n;i++) {
-      const q = i/n*Math.PI*2, p = belde(q,pay+.015);
+      const q = i/n*Math.PI*2, p = disa(belde(q), .015);
       ekle(g, kutu(.034,.034,.008), susMetali, p.x,p.y,p.z).rotation.y = q;
-      if (i % 3 === 1) { const boy = ara(.07,.12), d = belde(q,pay+.024); // sarkan kayış
+      if (i % 3 === 1) { const boy = ara(.07,.12), d = disa(belde(q, .006, .006, boy/s), .024); // sarkan kayış
         ekle(g, kutu(.016,boy,.005), deri, d.x, d.y-boy/2, d.z).rotation.y = q;
         ekle(g, kutu(.02,.022,.008), susMetali, d.x, d.y-boy, d.z).rotation.y = q; }
     }
   }
   if (ekipman.sadak) { // sağ kalçada, aşağı doğru genişleyen sadak
-    const p = belde(-Math.PI/2, .11), g = yerlestir('kalca', p.x, p.y-.17*s, p.z-.03); g.rotation.x = .25;
+    const g = tak('sagKalca'); g.rotation.x = .25;
     ekle(g, silindir(.04,.075,.56*s,18), deri);
     for (const y of [-.2,0,.2]) ekle(g, new THREE.TorusGeometry(.058 - y*.05,.006,6,24).rotateX(Math.PI/2), susMetali, 0,y*s,0);
     const n = sec([6,8,9]);
@@ -145,13 +144,13 @@ export function ekipmanEkle(karakter, secilen) {
     }
   }
   if (ekipman.kemer && ekipman.kilic) { // iki askıyla kemere asılı kın
-    const p = belde(Math.PI*.3, .06), g = yerlestir('kalca', p.x, p.y-.14, p.z); g.rotation.x = .75;
+    const g = tak('onSolKalca'); g.rotation.x = .75;
     ekle(g, kutu(.02,.74,.048), deri, 0,-.22,0);
     for (const y of [.1,-.08,-.58]) ekle(g, kutu(.027,.03,.056), susMetali, 0,y,0);
     for (const y of [.1,-.08]) ekle(g, kutu(.006,.11,.012), deri, -.012,y+.05,0);
   }
   if (ekipman.yay) { // sol kalçada: ters kıvrımlı yay, alt yarısı yaylıkta
-    const p = belde(Math.PI/2, .08), g = yerlestir('kalca', p.x, p.y-.08*s, p.z-.05); g.rotation.x = -.6;
+    const g = tak('solKalca'); g.rotation.x = -.6;
     const u = ara(.5,.58)*s, egri = [[-.02,-1],[-.075,-.82],[.035,-.45],[0,0],[.035,.45],[-.075,.82],[-.02,1]];
     ekle(g, boru(egri.map(([z,y]) => v3(0,y*u,z)), .011), ahsap);
     ekle(g, boru([v3(0,-u,-.02), v3(0,u,-.02)], .0018), tuy);
@@ -161,7 +160,7 @@ export function ekipmanEkle(karakter, secilen) {
     ekle(g, new THREE.ExtrudeGeometry(kilif, { depth:.036, bevelEnabled:false }).rotateY(-Math.PI/2), deri, .018,0,0);
   }
   if (ekipman.migfer) { // dilimli sivri demir miğfer; saç gizlenir
-    const g = yerlestir('bas', 0, bas.y, bas.z), h = bas.tepe - bas.y + ara(.045,.08), n = sec([6,8,10]);
+    const g = tak('bas'), h = bas.tepe - bas.y + ara(.045,.08), n = sec([6,8,10]);
     const kesit = [[1,0],[.99,.25],[.9,.5],[.68,.72],[.36,.89],[.09,1]].map(([a,b]) => new THREE.Vector2(a,b*h/(bas.rx+.01)));
     const kubbe = new THREE.Group(); kubbe.scale.set(bas.rx+.01, bas.rx+.01, bas.rz+.01); g.add(kubbe);
     for (let i=0;i<n*2;i++) ekle(kubbe, new THREE.LatheGeometry(kesit.map(k => k.clone().setX(k.x*(i%2?1.025:1))), 4, i/(n*2)*Math.PI*2, Math.PI/n*1.08), demir);
