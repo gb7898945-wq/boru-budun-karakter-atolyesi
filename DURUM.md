@@ -38,6 +38,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 32. İki katlı sekme düzeni (Beden, Yüz, Savaşçı, Atölye), açılır bölümler, paneli büyütme — **onay bekliyor**
 - [ ] 33. Alt panel sürükleyerek istenen ölçüde açılıp kapanır — **onay bekliyor**
 - [ ] 34. Hareket grubu: parmak kemikleri (CC0 ağırlık), FK, el/ayak/gövde IK, zemine oturma, animasyon harmanlama, BVH aktarımı, ağırlık boyama — **onay bekliyor**
+- [ ] 35. Gerçekçi cilt (js/cilt.js): deride ışık süzülmesi, oyuk gölgesi, bölgesel parlaklık, dokudan yüzey ayrıntısı, yaşa bağlı kırışıklık. Eskiyle karşılaştırma: adrese ?cilt=eski — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
