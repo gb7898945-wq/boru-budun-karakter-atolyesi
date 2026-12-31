@@ -1,16 +1,21 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=24';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=24';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=26';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=26';
 import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=24';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=24';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=26';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=26';
 
-import { kasHazirla, kasUygula } from './kas.js?v=24';
+import { kasHazirla, kasUygula } from './kas.js?v=26';
 
-import { sikla } from './sikla.js?v=24';
+import { sikla } from './sikla.js?v=26';
 
-import { mankenYap } from './manken.js?v=24';
+import { mankenYap } from './manken.js?v=26';
+
+// Sürgü kayarken hafif önizleme; parmak kalkınca tam ayrıntı bir kez kurulur
+let surukle = false, hafif = false;
+document.addEventListener('input', e => { if (e.target.type === 'range') surukle = true; }, true);
+document.addEventListener('change', e => { if (e.target.type !== 'range') return; surukle = false; if (hafif) yenile(); }, true);
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
@@ -71,8 +76,8 @@ function kur() {
     karakter.grup.traverse(m => m.geometry?.dispose());
     karakter.iskelet.dispose();
   }
-  karakter = karakterOlustur(ayar);
-  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, ayar.siklik); if (!karakter.cocuk) kasHazirla(karakter); sahne.add(karakter.grup); pozUygula(); cerceve();
+  karakter = karakterOlustur(surukle ? { ...ayar, ayrinti: Math.max(ayar.ayrinti, 1) } : ayar);
+  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (!karakter.cocuk && !surukle) kasHazirla(karakter); hafif = surukle; sahne.add(karakter.grup); pozUygula(); cerceve();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
 const bildir = m => { $('#durum').textContent = m; };
