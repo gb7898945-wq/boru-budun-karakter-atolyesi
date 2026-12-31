@@ -15,6 +15,8 @@ export function agKur(sahne) {
   const yer = (i, hedef) => govde.localToWorld(govde.getVertexPosition(i, hedef));
 
   return {
+    // seçili nokta işareti yakınlaşınca küçülür
+    olcekle(kamera) { if (isaret.visible) isaret.scale.setScalar(Math.min(1, kamera.position.distanceTo(isaret.position) / .8)); },
     // karakter veya poz değişince çağrılır
     guncelle(karakter, secili, goster) {
       karakter.grup.updateMatrixWorld(true); karakter.iskelet.update();
@@ -24,10 +26,16 @@ export function agKur(sahne) {
       cizgi.visible = goster;
       if (goster) {
         const kose = karakter.kenar ?? Array.from(KENAR, v => kopya.get(v));
-        const p = new Float32Array(kose.length * 3), a = new THREE.Vector3();
-        kose.forEach((i, n) => yer(i, a).toArray(p, n * 3));
+        const yeni = new Map(), nok = [], ix = [], gorulen = new Set(), a = new THREE.Vector3();
+        const al = i => { let n = yeni.get(i); if (n === undefined) { n = yeni.size; yeni.set(i, n); yer(i, a); nok.push(a.x, a.y, a.z); } return n; };
+        for (let k=0;k<kose.length;k+=2) {
+          const x = al(kose[k]), y = al(kose[k+1]), anahtar = x < y ? x*1e7+y : y*1e7+x;
+          if (!gorulen.has(anahtar)) { gorulen.add(anahtar); ix.push(x, y); }
+        }
+        cizgi.material.opacity = gorulen.size > 200000 ? .2 : gorulen.size > 50000 ? .3 : .5;
         cizgi.geometry.dispose();
-        cizgi.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3));
+        cizgi.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(nok, 3));
+        cizgi.geometry.setIndex(ix);
       }
       isaret.visible = secili !== null;
       if (secili !== null) yer(kopya.get(secili), isaret.position);
@@ -38,9 +46,9 @@ export function agKur(sahne) {
       govde.computeBoundingSphere(); govde.computeBoundingBox();
       const vurus = isin.intersectObject(govde)[0];
       if (!vurus) return null;
-      const a = new THREE.Vector3(), { a: i, b: j, c: k } = vurus.face;
-      const en = [i, j, k].map(n => [yer(n, a).distanceTo(vurus.point), n]).sort((x, y) => x[0] - y[0])[0][1];
-      return karakter.koseler[en];
+      const a = new THREE.Vector3(); let en = null, uzak = Infinity;
+      karakter.koseler.forEach((v, i) => { const u = yer(i, a).distanceToSquared(vurus.point); if (u < uzak) { uzak = u; en = v; } });
+      return en;
     }
   };
 }

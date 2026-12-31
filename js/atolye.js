@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=26';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=26';
-import { agKur } from './ag.js?v=11';
-import { ekipmanEkle, PARCALAR } from './ekipman.js?v=26';
-import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=26';
+import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=27';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=27';
+import { agKur } from './ag.js?v=27';
+import { ekipmanEkle, PARCALAR } from './ekipman.js?v=27';
+import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=27';
 
-import { kasHazirla, kasUygula } from './kas.js?v=26';
+import { kasHazirla, kasUygula } from './kas.js?v=27';
 
-import { sikla } from './sikla.js?v=26';
+import { sikla } from './sikla.js?v=27';
 
-import { mankenYap } from './manken.js?v=26';
+import { mankenYap } from './manken.js?v=27';
 
 // Sürgü kayarken hafif önizleme; parmak kalkınca tam ayrıntı bir kez kurulur
 let surukle = false, hafif = false;
@@ -21,9 +21,9 @@ const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
 cizici.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const sahne = new THREE.Scene(); sahne.background = new THREE.Color(0x1b1d22);
-const kamera = new THREE.PerspectiveCamera(35, 1, .05, 50); kamera.position.set(0, 1.1, 4.2);
+const kamera = new THREE.PerspectiveCamera(35, 1, .005, 50); kamera.position.set(0, 1.1, 4.2);
 const kontrol = new OrbitControls(kamera, cizici.domElement);
-kontrol.target.set(0, .95, 0); kontrol.minDistance = .4; kontrol.maxDistance = 7;
+kontrol.target.set(0, .95, 0); kontrol.minDistance = .02; kontrol.zoomToCursor = true; kontrol.maxDistance = 7;
 sahne.add(new THREE.HemisphereLight(0xfff4e6, 0x4a4038, 1.5));
 const gunes = new THREE.DirectionalLight(0xffffff, 2); gunes.position.set(1.5,2.5,3); sahne.add(gunes);
 const arka = new THREE.DirectionalLight(0xbfd0ff, 1.2); arka.position.set(-3,2,-3); sahne.add(arka);
@@ -61,7 +61,7 @@ function cerceve() { // boy çok değişince kamera karaktere yaklaşır ya da u
   const h = karakter.boy; if (Math.abs(h-sonBoy) < .015) return;
   kamera.position.sub(kontrol.target).multiplyScalar(h/sonBoy); kontrol.target.set(0, h*.54, 0); kamera.position.add(kontrol.target); sonBoy = h;
 }
-function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster && !ayar.siklik); }
+function agGuncelle() { const acik = sekme === 'Ağ'; ag.guncelle(karakter, acik ? secili : null, acik && agGoster); }
 function kur() {
   if (!dokuHazirMi(ayar)) { // yeni doku inene kadar eski görünüm kalır
     bildir('Doku yükleniyor…');
@@ -76,7 +76,7 @@ function kur() {
     karakter.grup.traverse(m => m.geometry?.dispose());
     karakter.iskelet.dispose();
   }
-  karakter = karakterOlustur(surukle ? { ...ayar, ayrinti: Math.max(ayar.ayrinti, 1) } : ayar);
+  karakter = karakterOlustur(surukle && !aktif ? { ...ayar, ayrinti: Math.max(ayar.ayrinti, 1) } : ayar);
   ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (!karakter.cocuk && !surukle) kasHazirla(karakter); hafif = surukle; sahne.add(karakter.grup); pozUygula(); cerceve();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
@@ -172,8 +172,8 @@ function agPaneli() {
   sayi.textContent = `Toplam ${Math.round(n).toLocaleString('tr')} üçgen (her şey dahil)`;
   $('#panel').append(sayi);
   dugme(agGoster ? 'Ağ çizgileri: açık' : 'Ağ çizgileri: kapalı', () => { agGoster = !agGoster; agGuncelle(); panel(); });
-  if (ayar.ayrinti || ayar.siklik || karakter.cocuk) {
-    const n = document.createElement('p'); n.textContent = 'Nokta düzenleme için "Tam" seç. Yaptığın düzenlemeler düşük ağda da görünür.';
+  if (ayar.ayrinti || karakter.cocuk) {
+    const n = document.createElement('p'); n.textContent = 'Nokta düzenleme yetişkinde, üçgen yoğunluğu 2–4 iken çalışır. Düzenlemeler düşük ağda da görünür.';
     $('#panel').append(n); return;
   }
   dugme(aynali ? 'İki taraf birlikte: açık' : 'İki taraf birlikte: kapalı', () => { aynali = !aynali; if (aktif) { aktif.a = aynali; kur(); } panel(); });
@@ -215,4 +215,4 @@ await dokuHazirla(ayar);
 kur(); panel(); bildir('Hazır');
 $('#yakin').onclick = () => { const b = new THREE.Vector3(); karakter.kemik('bas').getWorldPosition(b); b.y += .07; kontrol.target.copy(b); kamera.position.set(b.x+.25, b.y, b.z+.85); };
 $('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(0, 1.1, 4.2); };
-cizici.setAnimationLoop(() => { kontrol.update(); cizici.render(sahne, kamera); });
+cizici.setAnimationLoop(() => { kontrol.update(); ag.olcekle(kamera); cizici.render(sahne, kamera); });

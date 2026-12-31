@@ -39,10 +39,10 @@ export function sikla(karakter, kat) {
   const aglar = []; karakter.kemik('kalca').parent.traverse(m => m.isMesh && aglar.push(m));
   for (const m of aglar) {
     for (let k=0;k<kat;k++) { const eski = m.geometry; m.geometry = bol(eski); eski.dispose(); }
-    if (m.name === 'govde') { // ağ çizgileri yeni kenarlardan çizilir; nokta düzenleme yalnız "Tam"da
+    if (m.name === 'govde') { // ağ çizgileri yeni kenarlardan çizilir; nokta düzenleme temel köşelerden
       const i = m.geometry.index.array, K = [];
       for (let t=0;t<i.length;t+=3) K.push(i[t],i[t+1], i[t+1],i[t+2], i[t+2],i[t]);
-      karakter.kenar = K; karakter.koseler = null;
+      karakter.kenar = K; // temel köşeler yerinde kalır, nokta düzenleme sürer
     }
   }
 }
