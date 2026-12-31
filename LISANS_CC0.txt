@@ -24,3 +24,5 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 
 Characters exported by Ara 3D Gen may be used in commercial and non-commercial
 projects without attribution.
+
+Giysi parçaları (model/giysi.bin, doku/giysi_*.jpg): MakeHuman CC0, ara3d-data 1.4.0 paketi. Tunik: wdg; uzun giysi: mindfront.
