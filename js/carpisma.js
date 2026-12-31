@@ -108,7 +108,7 @@ export function carpismaUygula(karakter) {
   const ters = karakter.kemik('kalca').matrixWorld.clone().invert(), v = v3(), noktalar = [];
   const dunya = [];
   for (const { m, ix, bilgi } of h.kaynak) ix.forEach((i, n) => {
-    v.fromBufferAttribute(m.geometry.attributes.position, i); m.applyBoneTransform(i, v);
+    m.getVertexPosition(i, v); // eklem düzeltme morph'ları dahil
     const p = v.clone().applyMatrix4(m.matrixWorld); dunya.push({ p, ...bilgi[n] });
     if (bilgi[n].asili) noktalar.push(p.clone().applyMatrix4(ters));
   });

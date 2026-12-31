@@ -24,10 +24,10 @@ import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './m
 const mimik = yeniMimik();
 
 import * as H from './hareket.js?v=47';
-import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=50';
-import { K31, K31_POZ, k31Hazirla, k31Guncelle } from './k31.js?v=1';
+import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=51';
+import { K31, SURUM_ADI, K31_POZ, k31Hazirla, k31Guncelle } from './k31.js?v=2';
 import { filmKur } from './film.js?v=49';
-import { carpismaUygula } from './carpisma.js?v=46';
+import { carpismaUygula } from './carpisma.js?v=51';
 import { isiHaritasi } from './boya.js?v=33';
 
 const $ = s => document.querySelector(s);
@@ -58,7 +58,7 @@ let ekipman = { tohum: 1 }, karakter, sekme = 'Gövde', bekliyor = false;
 let tumMorf = false; // GLB dışa aktarırken hepsi hazırlanır
 const yuzGerekli = () => tumMorf || sekme === 'İfade' || mimik.kirp || mimik.konus || AU.some(a => mimik[a[0]]);
 const kasGerekli = () => tumMorf || ['kolKaldir','dirsek','diz','kalcaB'].some(k => poz[k]);
-const k31Gerekli = () => tumMorf || poz.kalcaB > 0 || H.durum.anim || H.durum.ik || Object.keys(H.durum.fk).some(k => k.startsWith('uyluk'));
+const k31Gerekli = () => tumMorf || poz.kalcaB > 0 || (K31.surum === 2 && poz.kolKaldir > 0) || H.durum.anim || H.durum.ik || Object.keys(H.durum.fk).some(k => k.startsWith('uyluk') || k.startsWith('ustKol'));
 function yenidenKur() { const h = H.durum.hedef; kur(); if (h) { H.durum.hedef = h; pozUygula(); } } // IK duruşu korunur
 function pozUygula() {
   const r = k => THREE.MathUtils.degToRad(poz[k]), K = karakter.kemik;
@@ -84,7 +84,7 @@ function pozUygula() {
   }
   if (ayar.yas >= 1) H.sabitUygula(karakter);
   // K3.1: düzeltme ilk bacak hareketinde bir kez hazırlanır (ara kemik hesabından önce: kol telafisi iki kez uygulanmasın)
-  if (K31.acik && !karakter.k31 && !hafif && !karakter.cocuk && k31Gerekli()) k31Hazirla(karakter, () => iskeletGuncelle(karakter, { fk: {}, ik: false }));
+  if (K31.surum && !karakter.k31 && !hafif && !karakter.cocuk && k31Gerekli()) k31Hazirla(karakter, () => iskeletGuncelle(karakter, { fk: {}, ik: false }));
   iskeletGuncelle(karakter, H.durum);
   k31Guncelle(karakter);
   agGuncelle();
@@ -112,6 +112,7 @@ function kur() {
   const yuzMorf = !surukle && yuzGerekli();
   karakter = karakterOlustur({ ...ayar, yuzMorf, ...(surukle && !aktif ? { ayrinti: Math.max(ayar.ayrinti, 1) } : {}) });
   karakter.yuzMorf = yuzMorf;
+  { const g = karakter.grup.getObjectByName('govde').geometry; g.userData.tamIx = g.index.array; } // K3.2 giysi altındaki teni de hesaba katar
   ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (yuzMorf) yuzHazirla(karakter, !ayar.siklik); iskeletHazirla(karakter); eklemHazirla(karakter); hafif = surukle; sahne.add(karakter.grup); H.durum.hedef = null; H.sifirlaAnim(); pozUygula(); cerceve(); isiGuncelle();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
@@ -277,7 +278,7 @@ function icerik() {
   }
   else if (AYARLAR[sekme]) AYARLAR[sekme].filter(a => a[0] !== 'gogusB' || ayar.cinsiyet).forEach(a => surgu(a, ayar, yenile));
   else if (sekme === 'Poz') {
-    anahtar(K31.acik ? 'K3.1 eklem: YENİ' : 'K3.1 eklem: ESKİ', K31.acik, () => { K31.acik = !K31.acik; yenidenKur(); });
+    anahtar('Eklem sistemi: ' + SURUM_ADI[K31.surum], K31.surum === 2, () => { K31.surum = (K31.surum + 1) % 3; yenidenKur(); });
     for (const [ad, p, fk = {}, zemin = false] of K31_POZ) dugme(ad, () => {
       for (const a of POZLAR) poz[a[0]] = p[a[0]] ?? a[4];
       Object.assign(H.durum, { fk: structuredClone(fk), zemin, anim: false, ik: false, hedef: null }); pozUygula(); panel();

@@ -5,7 +5,7 @@
 // Ağırlıklar var olan ağırlıklardan hesaplanır: ten, düşük ağ ve giysiler aynı kuralla bükülür.
 // Eskiyle karşılaştırma: adrese ?iskelet=eski
 import * as THREE from 'three';
-import { kopruAyari } from './k31.js?v=1';
+import { kopruAyari } from './k31.js?v=2';
 
 export const YENI_ISKELET = !/[?&]iskelet=eski/.test(location.search);
 
