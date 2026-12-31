@@ -60,8 +60,9 @@ export function kasHazirla(karakter) {
       konumlar.push(new THREE.BufferAttribute(d,3)); normaller.push(new THREE.BufferAttribute(n,3)); adlar.push(kas+t);
     }
     duz.dispose();
-    g.morphAttributes = { position: konumlar, normal: normaller }; g.morphTargetsRelative = true;
-    m.updateMorphTargets(); m.userData.kaslar = adlar;
+    const eski = g.morphAttributes.position ?? [], eskiN = g.morphAttributes.normal ?? [];
+    g.morphAttributes = { position: [...eski, ...konumlar], normal: [...eskiN, ...normaller] }; g.morphTargetsRelative = true;
+    m.updateMorphTargets(); m.userData.kaslar = adlar; m.userData.kasBas = eski.length;
   });
 }
 
@@ -71,5 +72,5 @@ export function kasUygula(karakter, poz) {
   const deger = { pazu: dirsek, onkol: dirsek, omuz: oran(poz.kolKaldir,130), onUyluk: Math.max(oran(poz.kalcaB,90), diz*.5), baldir: diz };
   const koru = (poz.hacim ?? 60)/100,  bukum = (d, en) => THREE.MathUtils.clamp((1 - Math.cos(THREE.MathUtils.degToRad(d))) / (1 - Math.cos(en)), 0, 1.3);
   const duzelt = { hDirsek: bukum(poz.dirsek,1.75), hDiz: bukum(poz.diz,1.75), hOmuz: bukum(poz.kolKaldir,1.4), hKalca: bukum(poz.kalcaB,1.4) };
-  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { const k = ad.replace(/(Sol|Sag)$/,''); m.morphTargetInfluences[i] = k in duzelt ? (YENI_EKLEM && /^h(Dirsek|Diz)$/.test(k) ? 0 : koru*duzelt[k]) /* dirsek-diz hacmini yeni hesap korur */ : guc*deger[k]; }));
+  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { const k = ad.replace(/(Sol|Sag)$/,''); m.morphTargetInfluences[m.userData.kasBas + i] = k in duzelt ? (YENI_EKLEM && /^h(Dirsek|Diz)$/.test(k) ? 0 : koru*duzelt[k]) /* dirsek-diz hacmini yeni hesap korur */ : guc*deger[k]; }));
 }

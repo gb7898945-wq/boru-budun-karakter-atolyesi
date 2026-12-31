@@ -385,7 +385,7 @@ export function karakterOlustur(ayar) {
   }
 
   // İfade hedefleri: geçici öznitelik olarak eklenir (sıklaştırma ile birlikte bölünür). En yüksek yoğunlukta bellek için atlanır.
-  if (p.siklik < 2) {
+  if (ayar.yuzMorf && p.siklik < 2) {
     const ags = [['govde', lod ?? null], ...['goz','kas','kirpik'].map(a => [a, J.parca[a]])];
     for (const anahtar in Y) {
       if (!anahtar.startsWith('mimik/')) continue;
