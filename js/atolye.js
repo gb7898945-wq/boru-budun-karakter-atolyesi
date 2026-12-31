@@ -24,7 +24,8 @@ import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './m
 const mimik = yeniMimik();
 
 import * as H from './hareket.js?v=47';
-import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=48';
+import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=50';
+import { K31, K31_POZ, k31Hazirla, k31Guncelle } from './k31.js?v=1';
 import { filmKur } from './film.js?v=49';
 import { carpismaUygula } from './carpisma.js?v=46';
 import { isiHaritasi } from './boya.js?v=33';
@@ -57,6 +58,7 @@ let ekipman = { tohum: 1 }, karakter, sekme = 'Gövde', bekliyor = false;
 let tumMorf = false; // GLB dışa aktarırken hepsi hazırlanır
 const yuzGerekli = () => tumMorf || sekme === 'İfade' || mimik.kirp || mimik.konus || AU.some(a => mimik[a[0]]);
 const kasGerekli = () => tumMorf || ['kolKaldir','dirsek','diz','kalcaB'].some(k => poz[k]);
+const k31Gerekli = () => tumMorf || poz.kalcaB > 0 || H.durum.anim || H.durum.ik || Object.keys(H.durum.fk).some(k => k.startsWith('uyluk'));
 function yenidenKur() { const h = H.durum.hedef; kur(); if (h) { H.durum.hedef = h; pozUygula(); } } // IK duruşu korunur
 function pozUygula() {
   const r = k => THREE.MathUtils.degToRad(poz[k]), K = karakter.kemik;
@@ -81,7 +83,10 @@ function pozUygula() {
     karakter.grup.position.y = -(kalcaY - .05) * otur**2;
   }
   if (ayar.yas >= 1) H.sabitUygula(karakter);
+  // K3.1: düzeltme ilk bacak hareketinde bir kez hazırlanır (ara kemik hesabından önce: kol telafisi iki kez uygulanmasın)
+  if (K31.acik && !karakter.k31 && !hafif && !karakter.cocuk && k31Gerekli()) k31Hazirla(karakter, () => iskeletGuncelle(karakter, { fk: {}, ik: false }));
   iskeletGuncelle(karakter, H.durum);
+  k31Guncelle(karakter);
   agGuncelle();
 }
 let sonBoy = 1.75;
@@ -213,7 +218,7 @@ function hareketPaneli() {
     for (const [t, e] of [['Sol','Sol el'],['Sag','Sağ el']]) katla(e, () => ['Baş parmak','İşaret','Orta','Yüzük','Serçe'].forEach((ad,i) => surgu([i,ad,0,100], D.el[t], pozUygula)));
     if (ayar.ayrinti) yazi('Parmaklar yalnız tam ağda (üçgen yoğunluğu 2 ve üstü) oynar.');
   } else if (sekme === 'Animasyon') {
-    anahtar(D.anim ? 'Durdur' : 'Oynat', D.anim, () => { D.anim = !D.anim; D.ik = false; H.sifirlaAnim(); if (!D.anim) pozUygula(); });
+    anahtar(D.anim ? 'Durdur' : 'Oynat', D.anim, () => { D.anim = !D.anim; D.ik = false; H.sifirlaAnim(); pozUygula(); });
     anahtar('Ayaklar zemine otursun', D.zemin, () => { D.zemin = !D.zemin; });
     const adlar = () => [...H.klipAdlari()].map(a => [a,a]);
     yazi('Birinci hareket'); secim(adlar(), D.a, v => D.a = v);
@@ -272,6 +277,11 @@ function icerik() {
   }
   else if (AYARLAR[sekme]) AYARLAR[sekme].filter(a => a[0] !== 'gogusB' || ayar.cinsiyet).forEach(a => surgu(a, ayar, yenile));
   else if (sekme === 'Poz') {
+    anahtar(K31.acik ? 'K3.1 eklem: YENİ' : 'K3.1 eklem: ESKİ', K31.acik, () => { K31.acik = !K31.acik; yenidenKur(); });
+    for (const [ad, p, fk = {}, zemin = false] of K31_POZ) dugme(ad, () => {
+      for (const a of POZLAR) poz[a[0]] = p[a[0]] ?? a[4];
+      Object.assign(H.durum, { fk: structuredClone(fk), zemin, anim: false, ik: false, hedef: null }); pozUygula(); panel();
+    });
     POZLAR.forEach(a => surgu(a, poz, pozUygula));
   } else if (sekme === 'Donanım') {
     const baslik = document.createElement('p'); baslik.textContent = 'Göktürk donanımı (kodla üretilir)'; $('#panel').append(baslik);
@@ -370,7 +380,7 @@ const film = filmKur({ poz, durum: H.durum, uygula: pozUygula, kamera, kontrol, 
   baslat: () => { filmOncesi = $('#panel').offsetHeight; panelBoyu(0); },
   bitir: () => { panelBoyu(filmOncesi || acikBoy); panel(); } });
 const saat = new THREE.Clock();
-cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); if (karakter) film.kare(dt); if (karakter) iskeletGuncelle(karakter, H.durum); if (karakter) carpismaUygula(karakter); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
+cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); if (karakter) film.kare(dt); if (karakter) iskeletGuncelle(karakter, H.durum); if (karakter) k31Guncelle(karakter); if (karakter) carpismaUygula(karakter); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
 
 // Performans ölçümü (FPS düğmesi)
 import { olcumKur } from './olcum.js?v=34';

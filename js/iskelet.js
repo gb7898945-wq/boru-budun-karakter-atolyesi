@@ -5,6 +5,7 @@
 // Ağırlıklar var olan ağırlıklardan hesaplanır: ten, düşük ağ ve giysiler aynı kuralla bükülür.
 // Eskiyle karşılaştırma: adrese ?iskelet=eski
 import * as THREE from 'three';
+import { kopruAyari } from './k31.js?v=1';
 
 export const YENI_ISKELET = !/[?&]iskelet=eski/.test(location.search);
 
@@ -152,7 +153,7 @@ function agirlikYumusat(P, ix, I, W, nb, bolgeler, ad) {
 // Her karede ve poz değişince: ara kemikler ana kemiklerin dönüşünü izler
 export function iskeletGuncelle(karakter, durum) {
   if (!karakter.ekKemik) return;
-  const k = karakter.kemik, bir = Q();
+  const k = karakter.kemik, bir = Q(), [oran, enCok] = kopruAyari();
   const fk = ad => { const a = durum.fk[ad]; return a ? Q().setFromEuler(new THREE.Euler(...a.map(THREE.MathUtils.degToRad))) : Q(); };
   const yarim = (ad, hedef) => k(hedef).quaternion.copy(bir).slerp(k(ad).quaternion, .5);
   for (const [t, y] of [['Sol',1], ['Sag',-1]]) {
@@ -160,7 +161,7 @@ export function iskeletGuncelle(karakter, durum) {
     // Köprücük: kol yataya yaklaşıp yukarı çıktıkça omuz da yükselir (IK'de hedef kaymasın diye kapalı)
     const yon = k('onKol'+t).position.clone().normalize(), simdi = yon.clone().applyQuaternion(kol.quaternion);
     const asagi = V().set(0,-1,0), yukselis = simdi.angleTo(asagi), taban = Math.max(yon.angleTo(asagi), 1.05);
-    const kalk = durum.ik ? 0 : THREE.MathUtils.clamp((yukselis - taban)*.125, 0, .16);
+    const kalk = durum.ik ? 0 : THREE.MathUtils.clamp((yukselis - taban)*oran, 0, enCok);
     kopru.quaternion.setFromAxisAngle(V().set(0,0,1), y*kalk).premultiply(fk('kopru'+t));
     // Kolun yönü değişmesin: köprücüğün dönüşü üst koldan geri alınır (art arda çağrıda birikmez)
     const u = kol.userData;
