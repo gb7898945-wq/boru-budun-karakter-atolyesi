@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BVHLoader } from 'three/addons/loaders/BVHLoader.js';
 
 const TARAF = ['Sol','Sag'], V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), rad = THREE.MathUtils.degToRad;
-export const FK_KEMIKLER = [['ustKolSol','Sol üst kol'],['onKolSol','Sol ön kol'],['elSol','Sol el'],['ustKolSag','Sağ üst kol'],['onKolSag','Sağ ön kol'],['elSag','Sağ el'],['uylukSol','Sol uyluk'],['baldirSol','Sol baldır'],['ayakSol','Sol ayak'],['uylukSag','Sağ uyluk'],['baldirSag','Sağ baldır'],['ayakSag','Sağ ayak'],['kalca','Kalça'],['bel','Bel'],['gogus','Göğüs'],['boyun','Boyun'],['bas','Baş']];
+export const FK_KEMIKLER = [['ustKolSol','Sol üst kol'],['onKolSol','Sol ön kol'],['elSol','Sol el'],['ustKolSag','Sağ üst kol'],['onKolSag','Sağ ön kol'],['elSag','Sağ el'],['uylukSol','Sol uyluk'],['baldirSol','Sol baldır'],['ayakSol','Sol ayak'],['uylukSag','Sağ uyluk'],['baldirSag','Sağ baldır'],['ayakSag','Sağ ayak'],['kalca','Kalça'],['bel','Bel'],['gogus','Göğüs'],['boyun','Boyun'],['bas','Baş'],['kopruSol','Sol köprücük'],['kopruSag','Sağ köprücük'],['ayakUcSol','Sol ayak ucu'],['ayakUcSag','Sağ ayak ucu']];
 const PARMAK = ['Baş parmak','İşaret','Orta','Yüzük','Serçe'];
 export const EL_HAZIR = { 'Açık': [0,0,0,0,0], 'Yumruk': [60,100,100,100,100], 'Kılıç kavrama': [45,85,90,95,95], 'Ok çekme': [20,70,70,70,10], 'İşaret etme': [60,0,100,100,100] };
 
@@ -121,7 +121,7 @@ export function ikUygula(karakter) {
 
 // pozUygula'nın sonunda: FK, parmaklar, zemin, IK
 export function sabitUygula(karakter) {
-  for (const [k,a] of Object.entries(durum.fk)) karakter.kemik(k).quaternion.multiply(Q().setFromEuler(new THREE.Euler(...a.map(rad))));
+  for (const [k,a] of Object.entries(durum.fk)) karakter.kemik(k)?.quaternion.multiply(Q().setFromEuler(new THREE.Euler(...a.map(rad))));
   parmaklar(karakter);
   if (durum.ik) { if (!durum.hedef) hedefleriKur(karakter); ikUygula(karakter); }
   else if (durum.zemin) zemin(karakter, true);

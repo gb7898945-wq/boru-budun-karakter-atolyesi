@@ -6,7 +6,7 @@ import { agKur } from './ag.js?v=33';
 import { ekipmanEkle, PARCALAR } from './ekipman.js?v=46';
 import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=46';
 
-import { kasHazirla, kasUygula } from './kas.js?v=41';
+import { kasHazirla, kasUygula } from './kas.js?v=47';
 import { eklemHazirla } from './eklem.js?v=40';
 
 import { sikla } from './sikla.js?v=33';
@@ -23,7 +23,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AU, IFADELER, EK_SURGULER, yeniMimik, yuzHazirla, yuzUygula } from './mimik.js?v=33';
 const mimik = yeniMimik();
 
-import * as H from './hareket.js?v=33';
+import * as H from './hareket.js?v=47';
+import { iskeletHazirla, iskeletGuncelle } from './iskelet.js?v=47';
 import { carpismaUygula } from './carpisma.js?v=46';
 import { isiHaritasi } from './boya.js?v=33';
 
@@ -79,6 +80,7 @@ function pozUygula() {
     karakter.grup.position.y = -(kalcaY - .05) * otur**2;
   }
   if (ayar.yas >= 1) H.sabitUygula(karakter);
+  iskeletGuncelle(karakter, H.durum);
   agGuncelle();
 }
 let sonBoy = 1.75;
@@ -104,7 +106,7 @@ function kur() {
   const yuzMorf = !surukle && yuzGerekli();
   karakter = karakterOlustur({ ...ayar, yuzMorf, ...(surukle && !aktif ? { ayrinti: Math.max(ayar.ayrinti, 1) } : {}) });
   karakter.yuzMorf = yuzMorf;
-  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (yuzMorf) yuzHazirla(karakter, !ayar.siklik); eklemHazirla(karakter); hafif = surukle; sahne.add(karakter.grup); H.durum.hedef = null; H.sifirlaAnim(); pozUygula(); cerceve(); isiGuncelle();
+  ekipmanEkle(karakter, ekipman); if (karakter.cocuk) mankenYap(karakter); sikla(karakter, surukle ? 0 : ayar.siklik); if (yuzMorf) yuzHazirla(karakter, !ayar.siklik); iskeletHazirla(karakter); eklemHazirla(karakter); hafif = surukle; sahne.add(karakter.grup); H.durum.hedef = null; H.sifirlaAnim(); pozUygula(); cerceve(); isiGuncelle();
 }
 const yenile = () => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(() => { bekliyor = false; kur(); }); } };
 const bildir = m => { $('#durum').textContent = m; };
@@ -361,7 +363,7 @@ $('#uzak').onclick = () => { kontrol.target.set(0, .95, 0); kamera.position.set(
 const tutamakGuncelle = H.ikTutamak(sahne, cizici.domElement, kamera, kontrol, () => {}, () => pozUygula());
 $('#bvh').onchange = async e => { try { const n = H.bvhAktar(karakter, await e.target.files[0].text()); H.durum.a = 'BVH dosyası'; H.durum.anim = true; H.durum.ik = false; H.sifirlaAnim(); panel(); bildir(n + ' kemik aktarıldı'); } catch (h) { bildir('BVH açılamadı: ' + h.message); } e.target.value = ''; };
 const saat = new THREE.Clock();
-cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); if (karakter) carpismaUygula(karakter); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
+cizici.setAnimationLoop(() => { const dt = Math.min(.1, saat.getDelta()); if (karakter && ayar.yas >= 1) H.kare(karakter, dt); if (karakter) iskeletGuncelle(karakter, H.durum); if (karakter) carpismaUygula(karakter); tutamakGuncelle(sekme === 'IK'); kontrol.update(); ag.olcekle(kamera); if (karakter) yuzUygula(karakter, mimik, performance.now()/1000); cizici.render(sahne, kamera); });
 
 // Performans ölçümü (FPS düğmesi)
 import { olcumKur } from './olcum.js?v=34';

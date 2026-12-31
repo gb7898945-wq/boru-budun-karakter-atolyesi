@@ -20,7 +20,7 @@ export function kasHazirla(karakter) {
   karakter.grup.updateMatrixWorld(true);
   karakter.grup.traverse(m => {
     if (!m.isSkinnedMesh || !['govde','giysi'].includes(m.name)) return;
-    const g = m.geometry, P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
+    const g = m.geometry, P = g.attributes.position, I = m.userData.ham?.I ?? g.attributes.skinIndex, W = m.userData.ham?.W ?? g.attributes.skinWeight;
     const duz = g.clone(); duz.morphAttributes = {}; duz.computeVertexNormals();
     const konumlar = [], normaller = [], adlar = [];
     for (const [kas, kem, uc, yon, orta, yari, h] of KASLAR) for (const t of TARAF) {
@@ -72,5 +72,5 @@ export function kasUygula(karakter, poz) {
   const deger = { pazu: dirsek, onkol: dirsek, omuz: oran(poz.kolKaldir,130), onUyluk: Math.max(oran(poz.kalcaB,90), diz*.5), baldir: diz };
   const koru = (poz.hacim ?? 60)/100,  bukum = (d, en) => THREE.MathUtils.clamp((1 - Math.cos(THREE.MathUtils.degToRad(d))) / (1 - Math.cos(en)), 0, 1.3);
   const duzelt = { hDirsek: bukum(poz.dirsek,1.75), hDiz: bukum(poz.diz,1.75), hOmuz: bukum(poz.kolKaldir,1.4), hKalca: bukum(poz.kalcaB,1.4) };
-  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { const k = ad.replace(/(Sol|Sag)$/,''); m.morphTargetInfluences[m.userData.kasBas + i] = k in duzelt ? (YENI_EKLEM && /^h(Dirsek|Diz)$/.test(k) ? 0 : koru*duzelt[k]) /* dirsek-diz hacmini yeni hesap korur */ : guc*deger[k]; }));
+  karakter.grup.traverse(m => m.userData.kaslar?.forEach((ad,i) => { const k = ad.replace(/(Sol|Sag)$/,''); m.morphTargetInfluences[m.userData.kasBas + i] = k in duzelt ? (YENI_EKLEM && /^h(Dirsek|Diz)$/.test(k) ? 0 : karakter.ekKemik && /^h(Omuz|Kalca)$/.test(k) ? 0 : koru*duzelt[k]) /* omuz-kalça hacmini ara kemikler korur */ /* dirsek-diz hacmini yeni hesap korur */ : guc*deger[k]; }));
 }
