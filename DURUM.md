@@ -48,6 +48,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 42. İç içe geçmeyi önleme: kın, yay, sadak bacağa ve eteğe göre dışa açılır (js/carpisma.js) — **onay bekliyor**
 - [ ] 43. İç içe geçmeyi önleme: kılıç ve kalkan gövde ve bacaktan uzak durur — **onay bekliyor**
 - [ ] 44. Eklem çökmesi: dirsek ve dizde çift kuaterniyon deri bağlama (js/eklem.js); omuz-kalça çözülmedi; eskiyle karşılaştırma ?eklem=eski — **onay bekliyor**
+- [ ] 45. Biçim hedefleri gerektikçe hazırlanır: ifade hedefleri yalnız İfade sekmesinde ya da etkin ifadede, kas hedefleri yalnız poz sürgüsü oynayınca; açılış ve sürgü bırakma hızlanır, bellek azalır — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
