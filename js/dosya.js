@@ -1,5 +1,6 @@
 // Kaydetme, yükleme, dışa aktarma
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import * as TextureUtils from 'three/addons/utils/WebGLTextureUtils.js';
 import { PARCALAR } from './ekipman.js?v=33';
 import { AYARLAR, varsayilan, KOSE_SAYISI } from './govde.js?v=33';
 
@@ -31,4 +32,4 @@ export function coz(v) {
 export const kaydet = (a, e) => localStorage.setItem(KAYIT, paket(a, e));
 export const kayitOku = () => JSON.parse(localStorage.getItem(KAYIT));
 export const jsonIndir = (a, e) => indir(paket(a, e), 'karakter.json', 'application/json');
-export const glbIndir = (grup, hata) => new GLTFExporter().parse(grup, v => indir(v, 'karakter.glb', 'model/gltf-binary'), hata, { binary: true });
+export const glbIndir = (grup, hata) => new GLTFExporter().setTextureUtils(TextureUtils).parse(grup, v => indir(v, 'karakter.glb', 'model/gltf-binary'), hata, { binary: true });

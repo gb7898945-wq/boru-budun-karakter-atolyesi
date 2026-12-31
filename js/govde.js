@@ -2,6 +2,7 @@ import { boyaUygula } from './boya.js?v=33';
 import { ciltKur, ciltYas, ortmeEkle } from './cilt.js';
 // Gerçek insan gövdesi: MakeHuman CC0 modeli (model.bin), 17 kemik, deri/göz/kaş/kirpik/saç
 import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
 // Ölçü sürgüleri (MakeHuman CC0, bicim.bin): [ayar, etiket, hedef]; 50 = değişiklik yok
 const OLCULER = [['oBoyun','Boyun çevresi','neck-circ'],['oOmuz','Omuz açıklığı','shoulder-dist'],['oOnGogus','Göğüs ön genişliği','frontchest-dist'],['oGogus','Göğüs çevresi','bust-circ'],['oGogusAlti','Göğüs altı (kaburga)','underbust-circ'],['oBel','Bel çevresi','waist-circ'],['oKalca','Kalça çevresi','hips-circ'],['oSirtBoyu','Sırt boyu (ense → bel)','napetowaist-dist'],['oBelKalca','Bel → kalça arası','waisttohip-dist'],['oPazu','Pazu çevresi','upperarm-circ'],['oBilek','El bileği','wrist-circ'],['oUyluk','Uyluk çevresi','thigh-circ'],['oDiz','Diz çevresi','knee-circ'],['oBaldir','Baldır çevresi','calf-circ'],['oAyakBilegi','Ayak bileği','ankle-circ']];
@@ -56,8 +57,13 @@ const sacAdi = p => p.sac >= 1 ? 'sac' + Math.round(p.sac) : null;
 const dokuAdlari = p => [deriAdi(p), 'goz.png', 'kas.png', 'kirpik.png', ...(sacAdi(p) ? [sacAdi(p)+'.png'] : [])];
 const hazir = new Map(), bekleyen = new Map();
 const resimYukleyici = new THREE.ImageLoader();
-function dokuYukle(ad) {
-  if (!bekleyen.has(ad)) bekleyen.set(ad, resimYukleyici.loadAsync('./doku/' + ad + '?v=11').then(resim => {
+// Deri dokuları KTX2: ekran kartı belleğinde sıkışık kalır. Dosya açılmazsa JPG kullanılır. Karşılaştırma: ?doku=eski
+let ktx2 = null;
+export function dokuKur(cizici) {
+  if (new URLSearchParams(location.search).get('doku') === 'eski') return;
+  ktx2 = new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/').detectSupport(cizici);
+}
+const resimYukle = ad => resimYukleyici.loadAsync('./doku/' + ad + '?v=11').then(resim => {
     // deri 2048 kalır (yüz yakından net olsun), diğerleri en çok 1024
     let kaynak = resim;
     if (!DERI.flat().includes(ad) && resim.width > 1024) {
@@ -65,8 +71,15 @@ function dokuYukle(ad) {
       kaynak.getContext('2d').drawImage(resim, 0, 0, 1024, 1024);
     }
     const t = new THREE.Texture(kaynak); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
-    hazir.set(ad, t); return t;
-  }).finally(() => bekleyen.delete(ad)));
+    return t;
+  });
+function dokuYukle(ad) {
+  if (!bekleyen.has(ad)) {
+    const is = ktx2 && DERI.flat().includes(ad)
+      ? ktx2.loadAsync('./doku/' + ad.replace('.jpg', '.ktx2')).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }).catch(() => resimYukle(ad))
+      : resimYukle(ad);
+    bekleyen.set(ad, is.then(t => { hazir.set(ad, t); return t; }).finally(() => bekleyen.delete(ad)));
+  }
   return bekleyen.get(ad);
 }
 export const dokuHazirMi = p => dokuAdlari(p).every(ad => hazir.has(ad));

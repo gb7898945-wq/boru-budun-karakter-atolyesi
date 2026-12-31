@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TIPLER, tipUygula, GOKTURK_YUZ, ATLI_ORAN, OKCU_KASI } from './tipler.js?v=33';
-import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla } from './govde.js?v=33';
+import { AYARLAR, varsayilan, cinsiyetSec, karakterOlustur, denetle, dokuHazirMi, dokuHazirla, dokuKur } from './govde.js?v=33';
 import { agKur } from './ag.js?v=33';
 import { ekipmanEkle, PARCALAR } from './ekipman.js?v=33';
 import { coz, kaydet, kayitOku, jsonIndir, glbIndir } from './dosya.js?v=33';
@@ -27,6 +27,7 @@ import { isiHaritasi } from './boya.js?v=33';
 
 const $ = s => document.querySelector(s);
 const cizici = new THREE.WebGLRenderer({ canvas: $('#sahne'), antialias: true });
+dokuKur(cizici);
 cizici.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const sahne = new THREE.Scene(); sahne.background = new THREE.Color(0x1b1d22);
 const kamera = new THREE.PerspectiveCamera(35, 1, .005, 50); kamera.position.set(0, 1.1, 4.2);
