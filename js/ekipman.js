@@ -2,7 +2,7 @@
 // Aynı "tohum" sayısı hep aynı parçaları üretir. Biçimler tasarım yorumudur.
 import * as THREE from 'three';
 
-export const PARCALAR = [['giysi','Kaftan ve çizme'],['kilic','Kılıç'],['kalkan','Kalkan (kanıtı zayıf)'],['yay','Yay ve yaylık'],['sadak','Sadak ve oklar'],['migfer','Miğfer'],['kemer','Plakalı kemer']];
+export const PARCALAR = [['giysi','Kıyafet göster / gizle'],['kilic','Kılıç'],['kalkan','Kalkan (kanıtı zayıf)'],['yay','Yay ve yaylık'],['sadak','Sadak ve oklar'],['migfer','Miğfer'],['kemer','Plakalı kemer']];
 
 // Kodla çizilen yüzey dokuları (dosya indirmez)
 const dokular = {};
@@ -75,17 +75,6 @@ function giydir(karakter, kumas, pantolon, cizme, serit) {
   }
 }
 
-// Kalıp giysi: boyundan ayak bileğine, bedeni aynen izleyen düz örtü (çocukta beden biçimini görmek için)
-function kalipGiydir(karakter) {
-  const govde = karakter.grup.getObjectByName('govde'), g = govde.geometry.clone(), P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
-  const acik = i => { let k = 0; for (let j=1;j<4;j++) if (W.getComponent(i,j) > W.getComponent(i,k)) k = j; return /^(el|bas|ayak)/.test(karakter.iskelet.bones[I.getComponent(i,k)].name); };
-  const ix = [], eski = g.index.array;
-  for (let t=0;t<eski.length;t+=3) { const u = [eski[t],eski[t+1],eski[t+2]]; if (!u.every(acik)) ix.push(...u); }
-  for (let i=0;i<P.count;i++) P.setXYZ(i, P.getX(i)+N.getX(i)*.003, P.getY(i)+N.getY(i)*.003, P.getZ(i)+N.getZ(i)*.003);
-  g.setIndex(ix);
-  const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ color: 0x7d8794, roughness: .9 })); m.name = 'giysi'; m.frustumCulled = false; karakter.grup.add(m); m.bind(karakter.iskelet, govde.bindMatrix);
-}
-
 // Tohumlu rastgele sayı
 const uretec = t => () => { t = (t + 0x6D2B79F5) | 0; let x = Math.imul(t ^ t >>> 15, 1 | t); x ^= x + Math.imul(x ^ x >>> 7, 61 | x); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
 const v3 = (x,y,z) => new THREE.Vector3(x,y,z);
@@ -93,7 +82,6 @@ const v3 = (x,y,z) => new THREE.Vector3(x,y,z);
 export function ekipmanEkle(karakter, secilen) {
   // Çocuk her zaman giyiniktir; silah, zırh ve savaş kemeri verilmez
   const ekipman = karakter.cocuk ? { tohum: secilen.tohum, giysi: !!secilen.giysi } : secilen;
-  if (karakter.cocuk && !ekipman.giysi) kalipGiydir(karakter);
   const r = uretec(ekipman.tohum || 1), sec = L => L[Math.floor(r()*L.length)], ara = (a,b) => a + (b-a)*r();
   const mad = (color, metalness, roughness, tur, tekrar=3) => new THREE.MeshStandardMaterial({ color, metalness, roughness, side: THREE.DoubleSide, map: doku(tur,tekrar), envMap: metalness ? yansima() : null });
   const demir = mad(0x6f7276,.75,.55,'demir'), susMetali = mad(sec([0xb08d46,0xc9c7bd]),.85,.4,'demir',2);

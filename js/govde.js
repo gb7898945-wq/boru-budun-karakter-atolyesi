@@ -14,6 +14,7 @@ export const AYARLAR = {
   'Gövde': [['boy','Boy (cm)',150,205,175],['kilo','Dolgunluk',0,100,35],['kas','Kas',0,100,65],['yas','Yaş',1/12,75,28],['gogusB','Göğüs (kadın)',0,100,50],['koken','Köken (Avrupa → Asya)',0,100,35],['omuz','Omuz genişliği',80,125,100],['bel','Bel',75,135,100],['kalca','Kalça genişliği',80,125,100],['govde','Gövde uzunluğu',90,112,100]],
   'Baş': [['sac','Saç (0 yok · 1 kısa · 2 dağınık · 3 uzun)',0,3,2],['bas','Baş boyutu',85,118,100],['yuz','Yüz genişliği',85,115,100],['cene','Çene genişliği',60,130,100],['burun','Burun',50,170,100],['boyun','Boyun kalınlığı',75,135,100]],
   'Yüz': YUZ.map(([ad,etiket]) => [ad,etiket,0,100,50]),
+  'Cilt': [['tenTon','Ten tonu (koyu ↔ açık)',0,100,50],['tenSicak','Ten sıcaklığı',0,100,50],['tenMat','Cilt parlaklığı ↔ matlığı',0,100,50]],
   'Kas': [['kTum','Tüm kaslar',0,100,50],['kGogus','Göğüs kası',0,100,50],['kSirt','Sırt (kanat) kası',0,100,50],['kOmuz','Omuz kası',0,100,50],['kKol','Üst kol kası',0,100,50],['kOnKol','Ön kol kası',0,100,50],['kKarin','Karın sıkılığı',0,100,50],['kKalca','Kalça hacmi',0,100,50],['kUyluk','Uyluk kası',0,100,50],['kBaldir','Baldır kası',0,100,50]],
   'Biçim': [['oKarin','Karın çıkıklığı',0,100,50], ...OLCULER.map(([ad,etiket]) => [ad,etiket,0,100,50])],
   'Oran': [['pTip','Oran tipi (sıra dışı ↔ ideal)',0,100,50], ...ORANLAR.map(([ad,etiket]) => [ad,etiket,0,100,50]), ['kol','Kol uzunluğu',85,115,100],['kolk','Kol kalınlığı',75,135,100],['el','El boyutu',75,135,100],['bacak','Bacak uzunluğu',85,115,100],['bacakk','Bacak kalınlığı',75,135,100],['ayak','Ayak boyutu',75,135,100]]
@@ -26,7 +27,7 @@ export function cinsiyetSec(p, c) {
   p.cinsiyet = c;
 }
 
-const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=23'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
+const al = async (ad, tur) => { const r = await fetch('./' + ad + '?v=24'); if (!r.ok) throw new Error(ad + ' bulunamadı'); return r[tur](); };
 const [J, BIN] = await Promise.all([al('model/model.json','json'), al('model/model.bin','arrayBuffer')]);
 const TUR = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 const dizi = ([t,o,n]) => new TUR[t](BIN, o, n);
@@ -224,7 +225,7 @@ export const COCUK_YASI = 18;
 function cocukAyari(p) {
   let i = 1; while (BOY_EGRI[i][0] < p.yas) i++;
   const [a,x] = BOY_EGRI[i-1], [b,y] = BOY_EGRI[i], h = x + (y-x)*Math.max(0, p.yas-a)/(b-a), v = varsayilan();
-  return { ...v, cinsiyet: p.cinsiyet, ayrinti: p.ayrinti, siklik: p.siklik, yas: p.yas, koken: p.koken, kilo: p.kilo, kas: 50, sac: p.yas < .5 ? 0 : p.sac, boy: p.boy*h/176,
+  return { ...v, cinsiyet: p.cinsiyet, ayrinti: p.ayrinti, siklik: p.siklik, tenTon: p.tenTon, tenSicak: p.tenSicak, tenMat: p.tenMat, yas: p.yas, koken: p.koken, kilo: p.kilo, kas: 50, sac: p.yas < .5 ? 0 : p.sac, boy: p.boy*h/176,
     // çocukta da düzenlenebilenler: baş, gövde, kol, bacak, el, ayak, yüz
     ...Object.fromEntries(['yuz','govde','kol','bacak','el','ayak', ...YUZ.map(a => a[0])].map(k => [k, p[k]])),
     bas: Math.min(118, p.bas + Math.max(0, 1-p.yas)*12) }; // küçük bebekte baş bedene göre büyük
@@ -266,6 +267,10 @@ export function karakterOlustur(ayar) {
 
   // Gövde
   dokuBagla(p); dokuTemizle(p);
+  // Cilt malzemesi: yalnız tene uygulanır; kıyafet ve manken malzemeleri ayrıdır
+  const ton = 1 + (p.tenTon-50)/125, sicak = (p.tenSicak-50)/400;
+  ten.color.setRGB(ton*(1+sicak), ton, ton*(1-sicak));
+  ten.roughness = .62 + (p.tenMat-50)/140;
   ustGiysi.value = p.cinsiyet;
   const lod = p.ayrinti ? L[p.ayrinti === 2 ? 'cokDusuk' : p.cinsiyet ? 'kadinDusuk' : 'erkekDusuk'] : null;
   let koseler = null, kenar = null;

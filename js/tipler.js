@@ -1,5 +1,5 @@
 // Göktürk hazır beden tipleri. Tasarım yorumudur: döneme ait ölçülmüş beden verisi yoktur.
-import { varsayilan, cinsiyetSec } from './govde.js?v=23';
+import { varsayilan, cinsiyetSec } from './govde.js?v=24';
 
 const KAGANLIK_1 = 'I. Göktürk Kağanlığı (552–630)';
 const FETRET = 'Fetret: Tang egemenliği (630–682)';
