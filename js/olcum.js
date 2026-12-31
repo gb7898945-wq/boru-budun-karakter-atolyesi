@@ -1,7 +1,7 @@
 // FPS, kare süresi, çizim çağrısı ve bellek ölçümü. Kapalıyken ek yük yok sayılır.
 export function olcumKur(cizici) {
   const kutu = document.createElement('pre');
-  kutu.style.cssText = 'position:fixed;top:6px;left:6px;margin:0;padding:6px 8px;background:#000a;color:#8f8;font:12px monospace;border-radius:6px;pointer-events:none;z-index:9';
+  kutu.style.cssText = 'position:fixed;top:58px;left:6px;margin:0;padding:6px 8px;background:#000a;color:#8f8;font:12px monospace;border-radius:6px;pointer-events:none;z-index:9';
   const dugme = document.createElement('button');
   dugme.textContent = 'FPS';
   document.getElementById('yakin').before(dugme);
