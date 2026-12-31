@@ -51,6 +51,7 @@ Kullanıcı bir görevin çalıştığını söylerse doğrudan sıradaki görev
 - [ ] 45. Biçim hedefleri gerektikçe hazırlanır: ifade hedefleri yalnız İfade sekmesinde ya da etkin ifadede, kas hedefleri yalnız poz sürgüsü oynayınca; açılış ve sürgü bırakma hızlanır, bellek azalır — **onay bekliyor**
 - [ ] 46. Çizim çağrısı azaltma: aynı yere takılı, aynı malzemeli donanım parçaları tek ağda birleşir (tam donanımda 104 → daha az) — **onay bekliyor**
 - [ ] 47. Ek kemikler (js/iskelet.js): köprücük, ayak ucu, ön kol burulma, omuz-kalça-bel-göğüs-boyun ara kemikleri; bükülünce çökme azalır; eskiyle karşılaştırma ?iskelet=eski — **onay bekliyor**
+- [ ] 48. Çökme düzeltmesi: kalça geçişi genişletildi (kalça ara kemiği kaldırıldı), omuz, bel, göğüs ve ayak bileğinde ağırlık yumuşatma — **onay bekliyor**
 
 ## Teslim kuralı
 Her teslimde hangi dosyanın nereye yükleneceği tıklanır klasör bağlantısıyla verilir (ana sayfa dahil) ve atölye bağlantısı her zaman eklenir.
